@@ -18,10 +18,10 @@
 
    Fires every 15 minutes. Each billboard is sampled 4x/hour (every tick)
    during its own declared peak hours — or a default school/office pattern
-   (8, 9, 14, 17, 18) if it hasn't declared any — and just once/hour
-   otherwise, matching the old baseline cadence off-peak. This is denser
-   sampling exactly where the traffic actually varies hour-to-hour, without
-   quadrupling Routes API usage across the whole day.
+   (8, 9, 14, 17, 18) if it hasn't declared any — and only every few hours
+   off-peak. The off-peak gap is the smallest one that keeps the month's
+   traffic-aware calls under Google's free Compute Routes Pro allowance
+   (MONTHLY_CALL_BUDGET), so it widens automatically as billboards are added.
 
    Does NOT generate the plain-language ai_insights narrative — that's a
    separate, on-demand step (scripts/run-ai-insights.sh, triggered by typing
@@ -35,6 +35,32 @@ const COLOMBO_OFFSET_MINUTES = 5 * 60 + 30;
 const DEFAULT_PEAK_HOURS = [8, 9, 14, 17, 18]; // school/office commute pattern, used when a billboard hasn't declared its own
 const SEGMENT_OFFSET_METERS = 300; // each segment endpoint sits this far from the billboard, so the route through it is ~600m
 const COMPASS_BEARINGS = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
+// Google's free monthly Compute Routes Pro (TRAFFIC_AWARE) allowance is 5,000
+// calls; stay ~5% under it so a 31-day month never tips into billing.
+const MONTHLY_CALL_BUDGET = 4750;
+const OFF_PEAK_STEPS_HOURS = [2, 3, 4, 6, 12, 24];
+
+function peakHoursOf(b) {
+  let peak;
+  try { peak = JSON.parse(b.peak_hours || '[]'); } catch (e) { peak = []; }
+  return peak.length ? peak : DEFAULT_PEAK_HOURS;
+}
+
+// Smallest off-peak sampling gap (in hours) whose projected 31-day call count
+// across all billboards fits MONTHLY_CALL_BUDGET. Off-peak samples land on the
+// :00 tick of hours divisible by the gap.
+function offPeakStepHours(billboards) {
+  for (const step of OFF_PEAK_STEPS_HOURS) {
+    const perDay = billboards.reduce((sum, b) => {
+      const peak = peakHoursOf(b);
+      let calls = peak.length * 4;
+      for (let h = 0; h < 24; h++) if (!peak.includes(h) && h % step === 0) calls++;
+      return sum + calls;
+    }, 0);
+    if (perDay * 31 <= MONTHLY_CALL_BUDGET) return step;
+  }
+  return OFF_PEAK_STEPS_HOURS[OFF_PEAK_STEPS_HOURS.length - 1];
+}
 
 function colomboLocalParts(date) {
   const utcMinutes = date.getUTCHours() * 60 + date.getUTCMinutes();
@@ -231,15 +257,12 @@ export default {
     const unresolved = billboards.filter(b => !b.traffic_seg_resolved_at);
     await runBatch(unresolved, MAX_CONCURRENT_REQUESTS, b => resolveSegment(env, b));
 
-    // Peak hours: sample on every 15-min tick. Off-peak: only the :00 tick,
-    // so non-peak sampling stays at the old 1x/hour baseline instead of
-    // quadrupling everywhere.
-    const due = billboards.filter(b => {
-      let peak;
-      try { peak = JSON.parse(b.peak_hours || '[]'); } catch (e) { peak = []; }
-      if (!peak.length) peak = DEFAULT_PEAK_HOURS;
-      return peak.includes(hour) || minute === 0;
-    });
+    // Peak hours: sample on every 15-min tick. Off-peak: only the :00 tick of
+    // every `step`-th hour, with `step` sized to stay inside the free tier.
+    const step = offPeakStepHours(billboards);
+    const due = billboards.filter(b =>
+      peakHoursOf(b).includes(hour) || (minute === 0 && hour % step === 0)
+    );
     await runBatch(shuffled(due), MAX_CONCURRENT_REQUESTS, b => sampleLiveTraffic(env, b));
 
     // The plain-language ai_insights narrative is generated separately, on
