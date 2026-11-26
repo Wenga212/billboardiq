@@ -718,7 +718,7 @@
 <body>
 
 <header>
-  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.43</span></a>
+  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.44</span></a>
   <div class="breadcrumb">DASHBOARD / <span id="crumb">OVERVIEW</span></div>
   <div class="top-actions">
     <span class="pill static" id="whoami"></span>
@@ -1083,9 +1083,6 @@ $('themeBtn').addEventListener('click', () => {
   document.documentElement.setAttribute('data-theme', theme);
   $('themeBtn').textContent = theme === 'dark' ? '◑ DARK' : '◐ LIGHT';
   setTimeout(() => document.documentElement.classList.remove('theming'), 320);
-  // The overview map bakes its tile style in at creation — rebuild the page
-  // so it picks up the new theme (charts read CSS tokens and follow anyway).
-  if (currentView === 'overview' && $('ovRoot')) { $('overviewPane').innerHTML = ''; renderOverview(); }
 });
 
 /* ---------------- helpers ---------------- */
@@ -2229,7 +2226,7 @@ async function initOvMap(d) {
   if (pickerEngine === 'google') {
     ovMap = new google.maps.Map(container, {
       center: { lat: avgLat, lng: avgLng }, zoom: 11, disableDefaultUI: true, zoomControl: true,
-      gestureHandling: 'cooperative', styles: theme === 'dark' ? GSTYLE_DARK : GSTYLE_LIGHT
+      gestureHandling: 'cooperative', styles: GSTYLE_LIGHT
     });
     const bounds = new google.maps.LatLngBounds();
     pts.forEach(b => {
@@ -2244,9 +2241,7 @@ async function initOvMap(d) {
     await loadLeaflet();
     if (!document.body.contains(container)) { ovMap = null; return; }
     ovMap = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView([avgLat, avgLng], 11);
-    L.tileLayer(theme === 'dark'
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-      : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
       { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19 }).addTo(ovMap);
     const group = [];
     pts.forEach(b => {
@@ -3103,7 +3098,7 @@ async function setupPicker(lat, lng, hasExisting) {
     pickerMap = new google.maps.Map(container, {
       center: { lat, lng }, zoom: hasExisting ? 15 : 12,
       disableDefaultUI: true, zoomControl: true, gestureHandling: 'greedy',
-      styles: theme === 'dark' ? GSTYLE_DARK : GSTYLE_LIGHT
+      styles: GSTYLE_LIGHT
     });
     pickerMarker = new google.maps.Marker({
       position: { lat, lng }, map: pickerMap, draggable: true,
@@ -3119,9 +3114,7 @@ async function setupPicker(lat, lng, hasExisting) {
   } else if (pickerEngine === 'osm') {
     await loadLeaflet();
     pickerMap = L.map(container, { zoomControl: true }).setView([lat, lng], hasExisting ? 15 : 12);
-    L.tileLayer(theme === 'dark'
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-      : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
       { attribution: '&copy; OpenStreetMap &copy; CartoDB', maxZoom: 19 }
     ).addTo(pickerMap);
     if (hasExisting) {
@@ -3192,18 +3185,11 @@ function loadLeaflet() {
   });
 }
 
-const GSTYLE_DARK = [
-  { elementType: 'geometry', stylers: [{ color: '#0e100f' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#6b7270' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0d0c' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1c1f1d' }] },
-  { featureType: 'water', stylers: [{ color: '#090b0a' }] }
-];
+// Dashboard maps always render in Google's standard light styling, whatever
+// the page theme — roads, labels and the colored status pins read best on
+// it. Business POIs are hidden so they don't compete with billboard markers.
 const GSTYLE_LIGHT = [
-  { elementType: 'geometry', stylers: [{ color: '#e7e8e0' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#67706a' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#f7f8f3' }] },
-  { featureType: 'water', stylers: [{ color: '#c6d4cf' }] }
+  { featureType: 'poi.business', stylers: [{ visibility: 'off' }] }
 ];
 
 /* ---------------- save ---------------- */
