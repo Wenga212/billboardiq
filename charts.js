@@ -237,7 +237,7 @@
   //
   // series: [{ key, label, points: [{ x, v }], kind: 'primary'|'reference' }]
   //   — or a bare points array for a single primary series.
-  // opts: { label, format(v), xFormat(x, long), table, markerIndex, height }
+  // opts: { label, format(v), xFormat(x, long), table, markerIndex, height, connectGaps }
   const SVG_NS = 'http://www.w3.org/2000/svg';
   function svgEl(tag, attrs) {
     const n = document.createElementNS(SVG_NS, tag);
@@ -257,7 +257,10 @@
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString(undefined, long ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
   }
-  function runsOf(points) {
+  // Contiguous non-null runs; connectGaps joins across nulls instead (for
+  // series where a missing point means "not sampled", not "outage").
+  function runsOf(points, connectGaps) {
+    if (connectGaps) { const all = []; points.forEach((p, i) => { if (p.v != null) all.push(i); }); return all.length ? [all] : []; }
     const runs = []; let run = [];
     points.forEach((p, i) => { if (p.v == null) { if (run.length) runs.push(run); run = []; } else run.push(i); });
     if (run.length) runs.push(run);
@@ -348,7 +351,7 @@
     // unchanged the existing <path>s get a new `d`, which CSS transitions.
     series.forEach(s => {
       const g = svg.querySelector('.lc-series[data-key="' + s.key + '"]');
-      const runs = runsOf(s.points);
+      const runs = runsOf(s.points, opts.connectGaps);
       const sameLayout = !fresh && g.childElementCount === runs.length * 2;
       if (!sameLayout) g.innerHTML = '';
       runs.forEach((r, ri) => {

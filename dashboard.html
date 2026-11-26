@@ -718,7 +718,7 @@
 <body>
 
 <header>
-  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.42</span></a>
+  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.43</span></a>
   <div class="breadcrumb">DASHBOARD / <span id="crumb">OVERVIEW</span></div>
   <div class="top-actions">
     <span class="pill static" id="whoami"></span>
@@ -1953,7 +1953,7 @@ function renderOverview() {
           <div class="adm-card-head"><h3>Traffic today <small>avg congestion, all live billboards</small></h3>
             <div class="chart-legend"><span><i class="lk primary"></i>Today</span><span><i class="lk reference"></i>Typical (14-day avg)</span></div></div>
           <div class="chart-box" id="ovTrafficChart"></div>
-          <p class="chart-note">Congestion = % slower than free-flow on each billboard's road, from Google Routes. Hover for hourly values.</p>
+          <p class="chart-note">Congestion = % slower than free-flow on each billboard's road, from Google Routes. Off-peak hours are sampled every few hours, so the line joins between samples. Hover for hourly values.</p>
         </section>
         <section class="ov-section span-4">
           <h3>Network now</h3>
@@ -2162,7 +2162,7 @@ function renderOvLive(d, live) {
     { key: 'today', label: 'Today', kind: 'primary', points: hours.map(h => ({ x: h, v: todaySeries[h] })) }
   ], {
     format: v => String(Math.round(v)), xFormat: (h, long) => long ? hh(h) + '–' + hh((h + 1) % 24) : hh(h),
-    xTicks: 7, markerIndex: hourNow, markerLabel: 'Now', xTitle: 'Hour', height: 300
+    xTicks: 7, markerIndex: hourNow, markerLabel: 'Now', xTitle: 'Hour', height: 300, connectGaps: true
   });
 
   // Gauge + density split + busiest
