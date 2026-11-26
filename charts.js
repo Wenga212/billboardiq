@@ -194,6 +194,10 @@
   // last call is skipped, so re-running it on an unrelated pane is cheap.
   function animateStatNumbers(root) {
     (root || document).querySelectorAll('.kpi-value, .stat-value, .donut-center-value').forEach(el => {
+      // Mid-tween the element shows an intermediate number; if nothing has
+      // overwritten it since our last frame, it isn't a new target — skip,
+      // or a second call would lock in that half-way value as the "real" one.
+      if (el._tweenShown != null && el.textContent === el._tweenShown) return;
       const targetText = el.textContent;
       if (el.dataset.statTarget === targetText) return;
       const meta = parseStatText(targetText);
@@ -204,22 +208,36 @@
       el.dataset.statValue = meta.value;
       const start = performance.now();
       const duration = 700;
+      const run = el._tweenRun = (el._tweenRun || 0) + 1;   // a newer tween cancels this one
       (function tick(now) {
+        if (el._tweenRun !== run) return;
         const t = Math.min(1, (now - start) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
-        el.textContent = t < 1 ? formatStat(fromVal + (meta.value - fromVal) * eased, meta) : targetText;
-        if (t < 1) requestAnimationFrame(tick);
+        if (t < 1) {
+          el.textContent = el._tweenShown = formatStat(fromVal + (meta.value - fromVal) * eased, meta);
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = targetText;
+          el._tweenShown = null;
+        }
       })(start);
     });
   }
 
-  // Single-series time line with a snapping crosshair + tooltip. One y-axis,
-  // zero-based, null values break the line into a gap instead of being drawn
-  // as zero (an outage day isn't "no traffic"). Arrow keys step the crosshair
-  // when the chart has focus; opts.table toggles a plain table view of the
-  // same points so no value is reachable only by hovering.
-  // points: [{ x: 'YYYY-MM-DD', v: number|null }]
-  // opts: { label, format(v), table: bool }
+  // Time/sequence line chart — one y-axis, zero-based, one or more series.
+  // Null values break a line into a gap instead of being drawn as zero (an
+  // outage day isn't "no traffic"). A snapping crosshair + tooltip lists
+  // every series at the hovered x; arrow keys step it when focused.
+  // opts.table swaps in a plain table of the same numbers.
+  //
+  // Live updates: calling it again on the same container with the same
+  // shape (point count, series, y-scale, width) only rewrites the path
+  // geometry, so CSS transitions on `d` morph the lines into their new
+  // positions instead of the chart flashing and redrawing.
+  //
+  // series: [{ key, label, points: [{ x, v }], kind: 'primary'|'reference' }]
+  //   — or a bare points array for a single primary series.
+  // opts: { label, format(v), xFormat(x, long), table, markerIndex, height }
   const SVG_NS = 'http://www.w3.org/2000/svg';
   function svgEl(tag, attrs) {
     const n = document.createElementNS(SVG_NS, tag);
@@ -239,22 +257,35 @@
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString(undefined, long ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
   }
+  function runsOf(points) {
+    const runs = []; let run = [];
+    points.forEach((p, i) => { if (p.v == null) { if (run.length) runs.push(run); run = []; } else run.push(i); });
+    if (run.length) runs.push(run);
+    return runs;
+  }
 
-  function renderLineChart(container, points, opts) {
+  function renderLineChart(container, seriesIn, opts) {
     opts = opts || {};
+    const series = Array.isArray(seriesIn) && seriesIn.length && seriesIn[0].points
+      ? seriesIn : [{ key: 'main', label: opts.label || '', points: seriesIn || [], kind: 'primary' }];
     const fmt = opts.format || (v => String(v));
-    container.innerHTML = '';
+    const xFmt = opts.xFormat || fmtDay;
+    const base = series[0].points;
+    const n = base.length;
+
     if (opts.table) {
+      delete container.dataset.lcSig;
+      container.innerHTML = '';
       const table = document.createElement('table');
       table.className = 'chart-table';
       const head = table.createTHead().insertRow();
-      ['Date', opts.label || 'Value'].forEach(h => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+      [''].concat(series.map(s => s.label)).forEach((h, i) => { const th = document.createElement('th'); th.textContent = i ? h : (opts.xTitle || 'Date'); head.appendChild(th); });
       const body = table.createTBody();
-      points.slice().reverse().forEach(p => {
+      for (let i = n - 1; i >= 0; i--) {
         const r = body.insertRow();
-        r.insertCell().textContent = fmtDay(p.x, true);
-        r.insertCell().textContent = p.v == null ? '—' : fmt(p.v);
-      });
+        r.insertCell().textContent = xFmt(base[i].x, true);
+        series.forEach(s => { const v = s.points[i] && s.points[i].v; r.insertCell().textContent = v == null ? '—' : fmt(v); });
+      }
       const wrap = document.createElement('div');
       wrap.className = 'chart-table-wrap';
       wrap.appendChild(table);
@@ -262,82 +293,124 @@
       return;
     }
 
-    const W = Math.max(280, container.clientWidth || 600), H = 240;
+    const W = Math.max(280, container.clientWidth || 600), H = opts.height || 240;
     const M = { top: 14, right: 12, bottom: 26, left: 40 };
     const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
-    const vals = points.map(p => p.v).filter(v => v != null);
-    const step = niceStep(Math.max(0, ...vals));
-    const yMax = Math.max(step, Math.ceil(Math.max(0, ...vals) / step) * step);
-    const tickCount = Math.round(yMax / step);
-    const n = points.length;
+    const vals = [];
+    series.forEach(s => s.points.forEach(p => { if (p.v != null) vals.push(p.v); }));
+    const vmax = Math.max(0, ...vals);
+    const step = niceStep(vmax);
+    const yMax = Math.max(step, Math.ceil(vmax / step) * step);
     const xAt = i => M.left + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
     const yAt = v => M.top + ih - (v / yMax) * ih;
 
-    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'line-chart', role: 'img', 'aria-label': (opts.label || 'Trend') + ' over the last ' + n + ' days' });
-    for (let k = 0; k <= tickCount; k++) {
-      const v = step * k, y = yAt(v);
-      svg.appendChild(svgEl('line', { x1: M.left, x2: W - M.right, y1: y, y2: y, class: 'lc-grid' + (k === 0 ? ' base' : '') }));
-      const t = svgEl('text', { x: M.left - 8, y: y + 3, class: 'lc-axis', 'text-anchor': 'end' });
-      t.textContent = fmt(v);
-      svg.appendChild(t);
-    }
-    const ticks = Math.min(6, n);
-    for (let k = 0; k < ticks; k++) {
-      const i = Math.round((k / Math.max(1, ticks - 1)) * (n - 1));
-      const t = svgEl('text', { x: xAt(i), y: H - 6, class: 'lc-axis', 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle' });
-      t.textContent = fmtDay(points[i].x);
-      svg.appendChild(t);
+    const sig = [W, H, n, yMax, series.map(s => s.key).join(',')].join('|');
+    let svg = container.querySelector('svg.line-chart');
+    const fresh = !svg || container.dataset.lcSig !== sig;
+
+    if (fresh) {
+      container.innerHTML = '';
+      container.dataset.lcSig = sig;
+      svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'line-chart', role: 'img', 'aria-label': series.map(s => s.label).join(' and ') });
+      const tickCount = Math.round(yMax / step);
+      for (let k = 0; k <= tickCount; k++) {
+        const v = step * k, y = yAt(v);
+        svg.appendChild(svgEl('line', { x1: M.left, x2: W - M.right, y1: y, y2: y, class: 'lc-grid' + (k === 0 ? ' base' : '') }));
+        const t = svgEl('text', { x: M.left - 8, y: y + 3, class: 'lc-axis', 'text-anchor': 'end' });
+        t.textContent = fmt(v);
+        svg.appendChild(t);
+      }
+      const ticks = Math.min(opts.xTicks || 6, n);
+      for (let k = 0; k < ticks; k++) {
+        const i = Math.round((k / Math.max(1, ticks - 1)) * (n - 1));
+        const t = svgEl('text', { x: xAt(i), y: H - 6, class: 'lc-axis', 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle' });
+        t.textContent = xFmt(base[i].x);
+        svg.appendChild(t);
+      }
+      const marker = svgEl('g', { class: 'lc-marker' });
+      marker.appendChild(svgEl('line', { y1: M.top, y2: M.top + ih }));
+      const ml = svgEl('text', { y: M.top + 10, class: 'lc-marker-label' });
+      marker.appendChild(ml);
+      svg.appendChild(marker);
+      series.forEach(s => {
+        const g = svgEl('g', { class: 'lc-series ' + (s.kind || 'primary'), 'data-key': s.key });
+        svg.appendChild(g);
+      });
+      const cross = svgEl('line', { y1: M.top, y2: M.top + ih, class: 'lc-cross' });
+      cross.style.display = 'none';
+      svg.appendChild(cross);
+      series.forEach(s => { const d = svgEl('circle', { r: 4.5, class: 'lc-dot ' + (s.kind || 'primary'), 'data-key': s.key }); d.style.display = 'none'; svg.appendChild(d); });
+      svg.appendChild(svgEl('rect', { x: M.left, y: M.top, width: iw, height: ih, fill: 'transparent', class: 'lc-hit' }));
+      container.appendChild(svg);
     }
 
-    // Contiguous non-null runs → one path + area each.
-    let run = [];
-    const runs = [];
-    points.forEach((p, i) => { if (p.v == null) { if (run.length) runs.push(run); run = []; } else run.push(i); });
-    if (run.length) runs.push(run);
-    runs.forEach(r => {
-      const d = r.map((i, j) => (j ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(points[i].v).toFixed(1)).join(' ');
-      if (r.length > 1) {
-        svg.appendChild(svgEl('path', { d: d + ' L' + xAt(r[r.length - 1]).toFixed(1) + ' ' + yAt(0) + ' L' + xAt(r[0]).toFixed(1) + ' ' + yAt(0) + ' Z', class: 'lc-area' }));
-        svg.appendChild(svgEl('path', { d, class: 'lc-line' }));
-      } else {
-        svg.appendChild(svgEl('circle', { cx: xAt(r[0]), cy: yAt(points[r[0]].v), r: 3, class: 'lc-solo' }));
-      }
+    // (Re)draw geometry. One path per contiguous run; when the run layout is
+    // unchanged the existing <path>s get a new `d`, which CSS transitions.
+    series.forEach(s => {
+      const g = svg.querySelector('.lc-series[data-key="' + s.key + '"]');
+      const runs = runsOf(s.points);
+      const sameLayout = !fresh && g.childElementCount === runs.length * 2;
+      if (!sameLayout) g.innerHTML = '';
+      runs.forEach((r, ri) => {
+        const line = r.map((i, j) => (j ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(s.points[i].v).toFixed(1)).join(' ');
+        const close = r.length > 1 ? ' L' + xAt(r[r.length - 1]).toFixed(1) + ' ' + yAt(0) + ' L' + xAt(r[0]).toFixed(1) + ' ' + yAt(0) + ' Z' : '';
+        const area = r.length > 1 ? line + close : 'M0 0';
+        const lineD = r.length > 1 ? line : 'M' + xAt(r[0]).toFixed(1) + ' ' + yAt(s.points[r[0]].v).toFixed(1) + ' h0.01';
+        if (sameLayout) {
+          g.children[ri * 2].setAttribute('d', area);
+          g.children[ri * 2 + 1].setAttribute('d', lineD);
+        } else {
+          g.appendChild(svgEl('path', { d: area, class: 'lc-area' }));
+          const p = svgEl('path', { d: lineD, class: 'lc-line' + (fresh ? ' draw' : ''), pathLength: '1' });
+          g.appendChild(p);
+        }
+      });
     });
 
-    const cross = svgEl('line', { y1: M.top, y2: M.top + ih, class: 'lc-cross' });
-    const dot = svgEl('circle', { r: 4.5, class: 'lc-dot' });
-    cross.style.display = dot.style.display = 'none';
-    svg.appendChild(cross);
-    svg.appendChild(dot);
-    const hit = svgEl('rect', { x: M.left, y: M.top, width: iw, height: ih, fill: 'transparent', class: 'lc-hit' });
-    svg.appendChild(hit);
-    container.appendChild(svg);
-    if (!n) return;
+    const marker = svg.querySelector('.lc-marker');
+    if (opts.markerIndex != null && opts.markerIndex >= 0 && opts.markerIndex < n) {
+      const mx = xAt(opts.markerIndex);
+      marker.style.display = '';
+      marker.querySelector('line').setAttribute('x1', mx);
+      marker.querySelector('line').setAttribute('x2', mx);
+      const ml = marker.querySelector('text');
+      ml.setAttribute('x', mx + 5);
+      ml.textContent = opts.markerLabel || 'Now';
+    } else marker.style.display = 'none';
 
+    if (!n) return;
+    const cross = svg.querySelector('.lc-cross');
+    const dots = svg.querySelectorAll('.lc-dot');
+    const hit = svg.querySelector('.lc-hit');
     let cur = -1;
     function show(i, clientX, clientY) {
       cur = Math.max(0, Math.min(n - 1, i));
-      const p = points[cur], x = xAt(cur);
+      const x = xAt(cur);
       cross.setAttribute('x1', x); cross.setAttribute('x2', x);
       cross.style.display = '';
-      if (p.v == null) dot.style.display = 'none';
-      else { dot.setAttribute('cx', x); dot.setAttribute('cy', yAt(p.v)); dot.style.display = ''; }
-      const html = '<b class="tt-value">' + esc(p.v == null ? 'No data' : fmt(p.v)) + '</b>' +
-        '<span class="tt-label"><i class="tt-key"></i>' + esc(opts.label || '') + '</span>' +
-        '<span class="tt-date">' + esc(fmtDay(p.x, true)) + '</span>';
+      let html = '';
+      series.forEach((s, si) => {
+        const p = s.points[cur], dot = dots[si];
+        if (!p || p.v == null) dot.style.display = 'none';
+        else { dot.setAttribute('cx', x); dot.setAttribute('cy', yAt(p.v)); dot.style.display = ''; }
+        html += '<span class="tt-row"><i class="tt-key ' + (s.kind || 'primary') + '"></i><b class="tt-value">' +
+          esc(!p || p.v == null ? '—' : fmt(p.v)) + '</b><span class="tt-label">' + esc(s.label) + '</span></span>';
+      });
+      html = '<span class="tt-date">' + esc(xFmt(base[cur].x, true)) + '</span>' + html;
       if (clientX == null) {
         const r = svg.getBoundingClientRect();
-        clientX = r.left + (x / W) * r.width; clientY = r.top + (yAt(p.v || 0) / H) * r.height;
+        const v0 = series[0].points[cur] && series[0].points[cur].v;
+        clientX = r.left + (x / W) * r.width; clientY = r.top + (yAt(v0 || 0) / H) * r.height;
       }
       showTooltip(clientX, clientY, html);
     }
-    function clear() { cross.style.display = dot.style.display = 'none'; hideTooltip(); }
-    hit.addEventListener('pointermove', e => {
+    function clear() { cross.style.display = 'none'; dots.forEach(d => { d.style.display = 'none'; }); hideTooltip(); }
+    hit.onpointermove = e => {
       const r = svg.getBoundingClientRect();
       const sx = ((e.clientX - r.left) / r.width) * W;
       show(Math.round(((sx - M.left) / iw) * (n - 1)), e.clientX, e.clientY);
-    });
-    hit.addEventListener('pointerleave', clear);
+    };
+    hit.onpointerleave = clear;
     container.tabIndex = 0;
     container.onkeydown = e => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -345,6 +418,46 @@
       show((cur < 0 ? n - 1 : cur) + (e.key === 'ArrowLeft' ? -1 : 1));
     };
     container.onblur = clear;
+  }
+
+  // Inline sparkline (no axes) — decoration beside a headline number, so it
+  // carries no hover layer; the full series lives in the charts below.
+  function sparkline(values, opts) {
+    opts = opts || {};
+    const W = opts.width || 120, H = opts.height || 32, pad = 2;
+    const pts = values.map((v, i) => ({ v, i })).filter(p => p.v != null);
+    if (pts.length < 2) return '<svg class="spark empty" viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+    const max = Math.max(1, ...pts.map(p => p.v)), n = values.length;
+    const x = i => pad + (i / Math.max(1, n - 1)) * (W - pad * 2);
+    const y = v => H - pad - (v / max) * (H - pad * 2);
+    const line = pts.map((p, j) => (j ? 'L' : 'M') + x(p.i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
+    const area = line + ' L' + x(pts[pts.length - 1].i).toFixed(1) + ' ' + (H - pad) + ' L' + x(pts[0].i).toFixed(1) + ' ' + (H - pad) + ' Z';
+    const last = pts[pts.length - 1];
+    return '<svg class="spark ' + (opts.tone || '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path class="spark-area" d="' + area + '"/><path class="spark-line" pathLength="1" d="' + line + '"/>' +
+      '<circle class="spark-end" r="2.5" cx="' + x(last.i).toFixed(1) + '" cy="' + y(last.v).toFixed(1) + '"/></svg>';
+  }
+
+  // Semicircle gauge for one 0–100 headline value. The arc animates by
+  // stroke-dashoffset, so repeated calls on the same element sweep smoothly.
+  function renderGauge(container, value, opts) {
+    opts = opts || {};
+    const R = 70, C = Math.PI * R;
+    if (!container.querySelector('.gauge-svg')) {
+      container.innerHTML =
+        '<svg class="gauge-svg" viewBox="0 0 180 104" role="img">' +
+          '<path class="gauge-track" d="M20 92 A70 70 0 0 1 160 92" pathLength="' + C.toFixed(1) + '"/>' +
+          '<path class="gauge-fill" d="M20 92 A70 70 0 0 1 160 92" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/>' +
+        '</svg>' +
+        '<div class="gauge-center"><div class="gauge-value"></div><div class="gauge-label"></div></div>';
+    }
+    const v = value == null ? 0 : Math.max(0, Math.min(100, value));
+    const fill = container.querySelector('.gauge-fill');
+    fill.setAttribute('class', 'gauge-fill ' + (opts.tone || ''));
+    requestAnimationFrame(() => requestAnimationFrame(() => fill.setAttribute('stroke-dashoffset', (C * (1 - v / 100)).toFixed(1))));
+    container.querySelector('.gauge-value').textContent = value == null ? '—' : String(Math.round(value));
+    container.querySelector('.gauge-label').textContent = opts.label || '';
+    container.querySelector('svg').setAttribute('aria-label', (opts.label || 'Value') + ': ' + (value == null ? 'no data' : Math.round(value) + ' of 100'));
   }
 
   // Part-to-whole as one horizontal stacked bar with a counted legend —
@@ -363,6 +476,8 @@
   }
 
   window.renderLineChart = renderLineChart;
+  window.sparkline = sparkline;
+  window.renderGauge = renderGauge;
   window.stackBar = stackBar;
   window.renderDonut = renderDonut;
   window.chartTooltip = { show: showTooltip, hide: hideTooltip };

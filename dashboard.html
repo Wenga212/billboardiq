@@ -15,30 +15,37 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
 <style>
   /* ================= DESIGN SYSTEM =================
-     Same visual language as the public map page (index.html): flat surfaces,
-     1px hairlines, square corners, one lime accent, Bebas Neue headings and
-     JetBrains Mono labels. No glass, glows or gradients — depth comes from
-     the panel/panel-2 step and the hairlines alone. Tokens mirror index.html
-     so both pages read as one product. --adm-* are aliases kept for the
+     Professional slate + blue: flat surfaces, 1px hairlines, soft 8px
+     corners, DM Sans throughout with JetBrains Mono only for tiny labels.
+     Chart colors follow fixed roles — --s1..3 for categories (validated
+     colorblind-safe order), --st-* for good/warning/critical status. --adm-* are aliases kept for the
      console's rules; they are not a separate system. */
   :root, [data-theme="light"] {
-    --bg:#e9eae4; --panel:#f5f6f1; --panel-2:#e0e2d9; --line:#cdd1c4;
-    --text:#171a17; --muted:#67706a;
-    --accent:#cfec2f; --accent-ink:#151810; --accent-text:#5f7a00;
-    --green:#188544; --amber:#a3650a; --red:#cc3b3b; --blue:#2c6fb7;
-    --green-bg:rgba(24,133,68,.12); --amber-bg:rgba(163,101,10,.14); --red-bg:rgba(204,59,59,.12); --blue-bg:rgba(44,111,183,.12);
-    --overlay:rgba(245,246,241,.92); --shadow:0 8px 30px rgba(20,24,18,.18);
-    --chart-line:#5f7a00; --chart-area:rgba(95,122,0,.10);
-    --radius:2px;
+    --bg:#f4f6fa; --panel:#ffffff; --panel-2:#f0f3f8; --line:#e1e6ee;
+    --text:#101828; --muted:#5d6b82;
+    --accent:#2a78d6; --accent-ink:#ffffff; --accent-text:#1f63b8;
+    /* status — fixed roles, always paired with a text label */
+    --green:#0a8a0a; --amber:#c98500; --red:#d03b3b; --blue:#2a78d6;
+    --green-bg:rgba(12,163,12,.10); --amber-bg:rgba(250,178,25,.16); --red-bg:rgba(208,59,59,.10); --blue-bg:rgba(42,120,214,.10);
+    --st-good:#0ca30c; --st-warn:#fab219; --st-crit:#d03b3b;
+    /* categorical series — validated order (blue, orange, aqua) */
+    --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
+    --overlay:rgba(244,246,250,.9); --shadow:0 10px 30px rgba(16,24,40,.10);
+    --card-shadow:0 1px 2px rgba(16,24,40,.05);
+    --chart-line:#2a78d6; --chart-area:rgba(42,120,214,.10); --chart-ref:#98a2b3;
+    --radius:8px; --radius-sm:6px;
   }
   [data-theme="dark"] {
-    --bg:#0b0d0c; --panel:#121514; --panel-2:#181b1a; --line:#242827;
-    --text:#ecebe4; --muted:#7d8582;
-    --accent:#d4ff3a; --accent-ink:#0b0d0c; --accent-text:#d4ff3a;
-    --green:#4ade80; --amber:#fbbf24; --red:#f87171; --blue:#60a5fa;
-    --green-bg:rgba(74,222,128,.12); --amber-bg:rgba(251,191,36,.12); --red-bg:rgba(248,113,113,.12); --blue-bg:rgba(96,165,250,.12);
-    --overlay:rgba(11,13,12,.92); --shadow:0 8px 30px rgba(0,0,0,.5);
-    --chart-line:#d4ff3a; --chart-area:rgba(212,255,58,.08);
+    --bg:#0b1018; --panel:#121926; --panel-2:#182131; --line:#233047;
+    --text:#e8ecf3; --muted:#8c97ab;
+    --accent:#3987e5; --accent-ink:#ffffff; --accent-text:#6fa8f0;
+    --green:#3fbf5f; --amber:#fab219; --red:#e66767; --blue:#3987e5;
+    --green-bg:rgba(12,163,12,.16); --amber-bg:rgba(250,178,25,.14); --red-bg:rgba(230,103,103,.14); --blue-bg:rgba(57,135,229,.16);
+    --st-good:#0ca30c; --st-warn:#fab219; --st-crit:#d03b3b;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+    --overlay:rgba(11,16,24,.88); --shadow:0 12px 34px rgba(0,0,0,.45);
+    --card-shadow:none;
+    --chart-line:#3987e5; --chart-area:rgba(57,135,229,.14); --chart-ref:#5d6b82;
   }
   :root {
     --adm-bg:var(--bg); --adm-surface:var(--panel); --adm-surface-2:var(--panel-2); --adm-border:var(--line);
@@ -133,7 +140,7 @@
   .content { padding:28px 32px 64px; min-width:0; max-width:1240px; }
 
   .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; flex-wrap:wrap; }
-  .page-head h1 { font-family:'Bebas Neue',sans-serif; font-size:34px; letter-spacing:2px; font-weight:400; line-height:1; }
+  .page-head h1 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:26px; letter-spacing:-.2px;  line-height:1; }
   .page-head p { color:var(--muted); font-size:13px; margin-top:6px; }
 
   /* ================= BUTTONS ================= */
@@ -200,10 +207,11 @@
   /* ================= CARDS ================= */
   .ov-section, .adm-card, .donut-card {
     background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px;
+    box-shadow:var(--card-shadow);
   }
   .ov-section { margin-bottom:16px; }
   .ov-section h3, .adm-card h3, .donut-card h3 {
-    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1.5px; font-weight:400; margin:0 0 14px; color:var(--text);
+    font-family:'DM Sans',sans-serif; font-weight:600; font-size:14.5px; letter-spacing:-.2px;  margin:0 0 14px; color:var(--text);
   }
   .ov-section h3 small, .adm-card h3 small, .donut-card h3 small {
     font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:1px; text-transform:uppercase;
@@ -229,7 +237,7 @@
   .kpi-label { font-size:9px; color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .kpi-label small { text-transform:none; letter-spacing:0; }
   .kpi-value {
-    font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:1px; line-height:1; margin-top:8px;
+    font-family:'DM Sans',sans-serif; font-weight:600; font-size:26px; letter-spacing:-.2px; line-height:1; margin-top:8px;
     font-variant-numeric:tabular-nums; color:var(--text);
   }
   .kpi-tile.warn .kpi-value { color:var(--amber); }
@@ -241,8 +249,16 @@
   .lc-grid { stroke:var(--line); stroke-width:1; }
   .lc-grid.base { stroke:var(--muted); opacity:.5; }
   .lc-axis { font-family:'JetBrains Mono',monospace; font-size:10px; fill:var(--muted); }
-  .lc-line { fill:none; stroke:var(--chart-line); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
-  .lc-area { fill:var(--chart-area); stroke:none; }
+  .lc-line { fill:none; stroke:var(--chart-line); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; transition:d .7s cubic-bezier(.4,0,.2,1); }
+  .lc-area { fill:var(--chart-area); stroke:none; transition:d .7s cubic-bezier(.4,0,.2,1); animation:fadein .8s ease; }
+  .lc-series.reference .lc-line { stroke:var(--chart-ref); stroke-width:1.5; stroke-dasharray:4 4; }
+  .lc-series.reference .lc-area { fill:none; }
+  .lc-series.primary .lc-line.draw { stroke-dasharray:1; stroke-dashoffset:0; animation:lcdraw 1.1s cubic-bezier(.4,0,.2,1); }
+  @keyframes lcdraw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  .lc-marker line { stroke:var(--accent-text); stroke-width:1; opacity:.6; }
+  .lc-marker-label { font-size:10px; font-weight:600; fill:var(--accent-text); font-family:'DM Sans',sans-serif; }
+  .lc-dot.reference { fill:var(--chart-ref); }
+  @media (prefers-reduced-motion: reduce) { .lc-line, .lc-area { transition:none; animation:none !important; } }
   .lc-solo { fill:var(--chart-line); }
   .lc-cross { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; pointer-events:none; }
   .lc-dot { fill:var(--chart-line); stroke:var(--panel); stroke-width:2; pointer-events:none; }
@@ -261,10 +277,79 @@
     display:flex; flex-direction:column; gap:2px;
   }
   .chart-tooltip.show { opacity:1; }
-  .chart-tooltip .tt-value { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:.8px; font-weight:400; line-height:1.1; }
+  .chart-tooltip .tt-value { font-family:'DM Sans',sans-serif; font-weight:600; font-size:14px; letter-spacing:-.2px;  line-height:1.1; }
   .chart-tooltip .tt-label { color:var(--muted); display:flex; align-items:center; gap:6px; }
-  .chart-tooltip .tt-key { width:12px; height:2px; background:var(--chart-line); display:inline-block; }
+  .chart-tooltip .tt-key { width:12px; height:2px; background:var(--chart-line); display:inline-block; flex-shrink:0; }
+  .chart-tooltip .tt-key.reference { background:var(--chart-ref); }
+  .chart-tooltip .tt-row { display:flex; align-items:center; gap:7px; }
+  .chart-tooltip .tt-row .tt-label { color:var(--muted); }
   .chart-tooltip .tt-date { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); }
+
+  /* ================= OVERVIEW PAGE ================= */
+  .ov-grid { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:16px; }
+  .ov-grid > * { margin:0; min-width:0; }
+  .span-4 { grid-column:span 4; } .span-6 { grid-column:span 6; } .span-8 { grid-column:span 8; } .span-12 { grid-column:span 12; }
+  @media (max-width:1100px) { .span-4, .span-6, .span-8 { grid-column:span 12; } }
+  .live-bar { display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); padding:2px 2px 0; }
+  .live-bar b { color:var(--text); font-weight:600; }
+  .live-dot { width:8px; height:8px; border-radius:50%; background:var(--st-good); position:relative; flex-shrink:0; }
+  .live-dot::after { content:''; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--st-good); animation:livepulse 2s ease-out infinite; }
+  .live-bar.stale .live-dot, .live-bar.stale .live-dot::after { background:var(--muted); border-color:var(--muted); animation:none; }
+  @keyframes livepulse { from { transform:scale(.6); opacity:.9; } to { transform:scale(1.7); opacity:0; } }
+  .kpi-sub { font-size:11.5px; color:var(--muted); margin-top:6px; }
+  .kpi-sub.warn-text { color:var(--amber); }
+  .kpi-meter { height:4px; background:var(--panel-2); border-radius:2px; margin-top:10px; overflow:hidden; }
+  .kpi-meter i { display:block; height:100%; background:var(--s1); border-radius:2px; animation:growx 1s cubic-bezier(.4,0,.2,1); transform-origin:left; }
+  @keyframes growx { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  .kpi-value.tone-good { color:var(--st-good); } .kpi-value.tone-warn { color:var(--amber); } .kpi-value.tone-crit { color:var(--red); }
+  .delta-up { color:var(--red); } .delta-down { color:var(--green); }
+  #ovKpiSpark { margin-top:8px; height:28px; }
+  .spark { width:100%; height:28px; display:block; overflow:visible; }
+  .spark-line { fill:none; stroke:var(--chart-line); stroke-width:1.6; stroke-linejoin:round; stroke-dasharray:1; animation:lcdraw 1.1s cubic-bezier(.4,0,.2,1); vector-effect:non-scaling-stroke; }
+  .spark-area { fill:var(--chart-area); }
+  .spark-end { fill:var(--chart-line); }
+  .spark.good .spark-line, .spark.good .spark-end { stroke:var(--st-good); } .spark.good .spark-end { fill:var(--st-good); }
+  .spark.warn .spark-line { stroke:var(--st-warn); } .spark.warn .spark-end { fill:var(--st-warn); }
+  .spark.crit .spark-line { stroke:var(--st-crit); } .spark.crit .spark-end { fill:var(--st-crit); }
+  .spark.good .spark-area { fill:color-mix(in srgb, var(--st-good) 12%, transparent); }
+  .spark.warn .spark-area { fill:color-mix(in srgb, var(--st-warn) 14%, transparent); }
+  .spark.crit .spark-area { fill:color-mix(in srgb, var(--st-crit) 12%, transparent); }
+  .chart-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .chart-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .lk { display:inline-block; width:14px; height:2px; background:var(--chart-line); }
+  .lk.reference { background:repeating-linear-gradient(90deg, var(--chart-ref) 0 4px, transparent 4px 7px); }
+  .lk.good, .lk.warn, .lk.crit, .lk.none { width:10px; height:10px; border-radius:50%; }
+  .lk.good { background:var(--st-good); } .lk.warn { background:var(--st-warn); } .lk.crit { background:var(--st-crit); } .lk.none { background:#8c97ab; }
+  .subhead { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:20px 0 10px; }
+  .subhead small { font-weight:400; text-transform:none; letter-spacing:0; margin-left:4px; }
+  .gauge { position:relative; width:100%; max-width:240px; margin:4px auto 14px; }
+  .gauge-svg { width:100%; display:block; }
+  .gauge-track, .gauge-fill { fill:none; stroke-width:14; stroke-linecap:round; }
+  .gauge-track { stroke:var(--panel-2); }
+  .gauge-fill { stroke:var(--chart-line); transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1), stroke .4s; }
+  .gauge-fill.good { stroke:var(--st-good); } .gauge-fill.warn { stroke:var(--st-warn); } .gauge-fill.crit { stroke:var(--st-crit); }
+  .gauge-center { position:absolute; left:0; right:0; bottom:2px; text-align:center; }
+  .gauge-value { font-size:30px; font-weight:600; letter-spacing:-.5px; line-height:1; font-variant-numeric:tabular-nums; }
+  .gauge-label { font-size:11.5px; color:var(--muted); margin-top:4px; }
+  .bar-fill.tone-good { background:var(--st-good); } .bar-fill.tone-warn { background:var(--st-warn); } .bar-fill.tone-crit { background:var(--st-crit); }
+  .progress { height:10px; background:var(--panel-2); border-radius:5px; overflow:hidden; cursor:default; }
+  .progress i { display:block; height:100%; width:0; background:var(--s1); border-radius:5px; transition:width 1s cubic-bezier(.4,0,.2,1); }
+  .progress-caption, .range-caption { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px; font-variant-numeric:tabular-nums; }
+  .range { position:relative; height:6px; border-radius:3px; background:linear-gradient(90deg, color-mix(in srgb, var(--s1) 25%, transparent), var(--s1)); margin:12px 0 2px; cursor:default; }
+  .range i { position:absolute; top:-5px; width:3px; height:16px; background:var(--text); border-radius:2px; transform:translateX(-50%); }
+  .range-caption span { display:flex; flex-direction:column; color:var(--text); font-weight:600; }
+  .range-caption span:nth-child(2) { align-items:center; } .range-caption span:last-child { align-items:flex-end; }
+  .range-caption small { color:var(--muted); font-weight:400; font-size:10.5px; }
+  .ov-map.tall { height:340px; border-radius:var(--radius-sm); overflow:hidden; margin-bottom:0; }
+  .live-table td { padding-top:9px; padding-bottom:9px; }
+  .live-table .num, table.con-table th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .click-row { cursor:pointer; }
+  .spark-cell { width:160px; }
+  .spark-cell .spark { width:140px; }
+  .score-chip { display:inline-flex; align-items:center; gap:7px; font-size:12px; padding:3px 9px 3px 4px; border-radius:999px; background:var(--panel-2); }
+  .score-chip b { min-width:28px; text-align:center; padding:2px 6px; border-radius:999px; color:#fff; font-size:11.5px; font-variant-numeric:tabular-nums; }
+  .score-chip.good b { background:var(--st-good); } .score-chip.warn b { background:var(--st-warn); color:#111; } .score-chip.crit b { background:var(--st-crit); }
+  .score-chip.stale { opacity:.55; }
 
   /* stacked part-to-whole bar (charts.js stackBar + overview util bars) */
   .util-bar { display:flex; height:10px; gap:2px; background:transparent; }
@@ -279,6 +364,8 @@
   .util-bar .seg.accent { background:var(--chart-line); }
   .util-bar .seg.blue { background:var(--blue); }
   .util-bar .seg.muted { background:var(--muted); opacity:.45; }
+  .util-bar .seg.s1, .bar-fill.s1 { background:var(--s1); } .util-bar .seg.s2, .bar-fill.s2 { background:var(--s2); } .util-bar .seg.s3, .bar-fill.s3 { background:var(--s3); }
+  .util-bar .seg.good { background:var(--st-good); } .util-bar .seg.warn { background:var(--st-warn); } .util-bar .seg.crit { background:var(--st-crit); }
   .util-legend { display:flex; gap:6px 16px; margin-top:10px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
   .util-legend b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; margin-left:2px; }
   .util-legend .dot { display:inline-block; width:8px; height:8px; margin-right:6px; vertical-align:0; border-radius:1px; }
@@ -288,6 +375,8 @@
   .util-legend .dot.accent { background:var(--chart-line); }
   .util-legend .dot.blue { background:var(--blue); }
   .util-legend .dot.muted { background:var(--muted); opacity:.45; }
+  .util-legend .dot.s1 { background:var(--s1); } .util-legend .dot.s2 { background:var(--s2); } .util-legend .dot.s3 { background:var(--s3); }
+  .util-legend .dot.good { background:var(--st-good); } .util-legend .dot.warn { background:var(--st-warn); } .util-legend .dot.crit { background:var(--st-crit); }
   .stack-block + .stack-block { margin-top:20px; }
   .stack-title { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:8px; }
   .stack-title span:last-child { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); }
@@ -317,7 +406,7 @@
   .donut-c-green { stroke:var(--green); } .donut-c-amber { stroke:var(--amber); } .donut-c-red { stroke:var(--red); }
   .donut-c-blue { stroke:var(--blue); } .donut-c-accent { stroke:var(--chart-line); } .donut-c-muted { stroke:var(--muted); opacity:.45; }
   .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
-  .donut-center-value { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+  .donut-center-value { font-family:'DM Sans',sans-serif; font-weight:600; font-size:19px; letter-spacing:-.2px; font-variant-numeric:tabular-nums; }
   .donut-center-label { font-family:'JetBrains Mono',monospace; font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
   .donut-legend { display:flex; flex-direction:column; gap:2px; flex:1; min-width:140px; }
   .donut-legend-item { display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:default; padding:4px 0; }
@@ -369,27 +458,28 @@
   .stat-strip { display:flex; gap:20px; flex-wrap:wrap; }
   .stat-item { flex:1; min-width:100px; }
   .stat-label { font-size:9px; color:var(--muted); }
-  .stat-value { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:.8px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .stat-value { font-family:'DM Sans',sans-serif; font-weight:600; font-size:19px; letter-spacing:-.2px; margin-top:4px; font-variant-numeric:tabular-nums; }
 
   .ov-map { height:280px; background:var(--panel-2); border:1px solid var(--line); margin-bottom:8px; }
 
   /* ================= LISTING GRID ================= */
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
   .bb-card {
     background:var(--panel); padding:16px 18px; display:flex; flex-direction:column; gap:10px;
-    transition:background-color .12s; border-left:2px solid transparent;
+    border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--card-shadow);
+    transition:border-color .15s, transform .15s;
   }
-  .bb-card:hover { background:var(--panel-2); border-left-color:var(--accent); }
+  .bb-card:hover { border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); transform:translateY(-1px); }
   .bb-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .bb-id { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; }
-  .bb-title { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; font-weight:400; line-height:1.1; margin-top:3px; }
+  .bb-title { font-family:'DM Sans',sans-serif; font-weight:600; font-size:15px; letter-spacing:-.2px;  line-height:1.1; margin-top:3px; }
   .bb-area { color:var(--muted); font-size:12px; margin-top:2px; }
   .bb-owner { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:.5px; margin-top:4px; }
   .bb-owner b { color:var(--text); font-weight:500; }
   .bb-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
   .bb-specs { display:flex; gap:14px; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:.5px; padding:8px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   .bb-specs b { color:var(--text); font-weight:500; }
-  .bb-price { font-family:'Bebas Neue',sans-serif; font-size:24px; color:var(--accent-text); letter-spacing:1px; }
+  .bb-price { font-family:'DM Sans',sans-serif; font-weight:600; font-size:18px; color:var(--accent-text); letter-spacing:-.2px; }
   .bb-price small { font-family:'DM Sans',sans-serif; font-size:11px; color:var(--muted); letter-spacing:0; margin-left:4px; }
   .bb-actions { display:flex; gap:6px; flex-wrap:wrap; }
   .rej-note { background:var(--red-bg); border-left:2px solid var(--red); padding:8px 10px; font-size:11.5px; color:var(--red); line-height:1.5; }
@@ -397,8 +487,8 @@
 
   .grid:has(> .empty) { background:none; border:none; }
   .empty { padding:56px 20px; text-align:center; color:var(--muted); border:1px dashed var(--line); background:var(--panel); grid-column:1 / -1; }
-  .empty .icon { font-family:'Bebas Neue',sans-serif; font-size:56px; color:var(--line); letter-spacing:4px; }
-  .empty h3 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--text); font-weight:400; margin:12px 0 6px; }
+  .empty .icon { font-family:'DM Sans',sans-serif; font-weight:600; font-size:56px; color:var(--line); letter-spacing:-.2px; }
+  .empty h3 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:17px; letter-spacing:-.2px; color:var(--text);  margin:12px 0 6px; }
   .empty p { font-size:13px; margin-bottom:16px; }
 
   /* ================= MODAL ================= */
@@ -414,7 +504,7 @@
     box-shadow:var(--shadow); max-height:calc(100vh - 60px); display:flex; flex-direction:column; overflow:hidden;
   }
   .modal-head { padding:16px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
-  .modal-head h2 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; font-weight:400; }
+  .modal-head h2 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:17px; letter-spacing:-.2px;  }
   .modal-body { padding:16px 20px; overflow-y:auto; flex:1; }
   .modal-foot { padding:12px 20px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:flex-end; background:var(--panel-2); }
   .x-close { width:30px; height:30px; border:1px solid var(--line); border-radius:var(--radius); color:var(--muted); font-size:13px; }
@@ -453,7 +543,7 @@
   /* location intelligence / traffic modal */
   .analytics-block { margin-top:18px; border:1px solid var(--line); background:var(--panel-2); }
   .analytics-head { padding:12px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
-  .analytics-head h3 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1.8px; font-weight:400; }
+  .analytics-head h3 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:14px; letter-spacing:-.2px;  }
   .analytics-status { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
   .analytics-status.loading { color:var(--amber); }
   .analytics-status.loading::before { content:'● '; animation:pulse 1.4s infinite; }
@@ -478,7 +568,7 @@
 
   .nearby-block, .src-content, .format-new { margin-top:14px; padding:12px 14px; border:1px solid var(--line); background:var(--panel-2); }
   .nearby-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-  .nearby-head h3 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1.5px; font-weight:400; }
+  .nearby-head h3 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:14px; letter-spacing:-.2px;  }
   .nearby-toggle { display:flex; align-items:center; gap:6px; margin:0; font-family:'DM Sans',sans-serif; font-size:11.5px; text-transform:none; letter-spacing:0; color:var(--muted); white-space:nowrap; cursor:pointer; }
   .nearby-toggle input[type="checkbox"] { width:14px; height:14px; accent-color:var(--accent-text); cursor:pointer; }
   .src-tag { font-family:'JetBrains Mono',monospace; font-size:8px; letter-spacing:1.2px; padding:2px 6px; border-radius:var(--radius); text-transform:uppercase; }
@@ -499,7 +589,7 @@
 
   .preview-block { margin-top:16px; border:1px solid var(--line); border-left:2px solid var(--accent); background:var(--panel); }
   .preview-head { padding:10px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:var(--panel-2); }
-  .preview-head h4 { font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:2px; font-weight:400; }
+  .preview-head h4 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:13px; letter-spacing:-.2px;  }
   .preview-sub { color:var(--muted); font-size:9px; font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase; }
   .preview-body { padding:12px 14px; }
   .preview-empty { color:var(--muted); font-size:11.5px; padding:8px 0; text-align:center; }
@@ -517,7 +607,7 @@
 
   /* gate + toast */
   .gate { max-width:440px; margin:80px auto; text-align:center; padding:40px 26px; background:var(--panel); border:1px solid var(--line); }
-  .gate h1 { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:2px; font-weight:400; }
+  .gate h1 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:22px; letter-spacing:-.2px;  }
   .gate p { color:var(--muted); font-size:13px; margin:12px 0 22px; line-height:1.6; }
   .toast {
     position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120px);
@@ -564,7 +654,7 @@
   .co-new-row input { flex:1; min-width:180px; }
   .co-detail { display:none; margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
   .co-detail.show { display:block; }
-  .co-detail h3 { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1.2px; margin-bottom:12px; }
+  .co-detail h3 { font-family:'DM Sans',sans-serif; font-weight:600; font-size:16px; letter-spacing:-.2px; margin-bottom:12px; }
   .co-members { list-style:none; margin-bottom:16px; }
   .co-members li { padding:9px 0; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; font-size:13px; flex-wrap:wrap; }
   .co-members li:last-child { border-bottom:none; }
@@ -628,7 +718,7 @@
 <body>
 
 <header>
-  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.41</span></a>
+  <a class="logo" href="/index.html">BILLBOARD<b>IQ</b><span class="app-version">v1.42</span></a>
   <div class="breadcrumb">DASHBOARD / <span id="crumb">OVERVIEW</span></div>
   <div class="top-actions">
     <span class="pill static" id="whoami"></span>
@@ -666,7 +756,7 @@
   <section class="content">
   <div class="page-head">
     <div>
-      <h1 id="pageTitle">OVERVIEW</h1>
+      <h1 id="pageTitle">Overview</h1>
       <p id="pageSub">Your inventory, utilization, and revenue at a glance.</p>
     </div>
     <button class="btn hidden" id="addBtn">+ Add Billboard</button>
@@ -993,6 +1083,9 @@ $('themeBtn').addEventListener('click', () => {
   document.documentElement.setAttribute('data-theme', theme);
   $('themeBtn').textContent = theme === 'dark' ? '◑ DARK' : '◐ LIGHT';
   setTimeout(() => document.documentElement.classList.remove('theming'), 320);
+  // The overview map bakes its tile style in at creation — rebuild the page
+  // so it picks up the new theme (charts read CSS tokens and follow anyway).
+  if (currentView === 'overview' && $('ovRoot')) { $('overviewPane').innerHTML = ''; renderOverview(); }
 });
 
 /* ---------------- helpers ---------------- */
@@ -1577,14 +1670,14 @@ async function refresh() {
 }
 
 const VIEW_META = {
-  overview: { title: 'OVERVIEW', sub: 'Your inventory, utilization, and revenue at a glance.', crumb: 'OVERVIEW' },
-  mine: { title: 'MY BILLBOARDS', sub: 'Manage your listings, submit for review, track approvals.', crumb: 'MY BILLBOARDS' },
-  customers: { title: 'CUSTOMERS', sub: 'Track each client\'s active billboards, spend, and remaining budget.', crumb: 'CUSTOMERS' },
-  pending: { title: 'REVIEW QUEUE', sub: 'Billboards awaiting your approval. Review carefully — approved listings go live on the public map.', crumb: 'REVIEW QUEUE' },
-  approved: { title: 'APPROVED LISTINGS', sub: 'All live billboards across every owner.', crumb: 'APPROVED' },
-  rejected: { title: 'REJECTED LISTINGS', sub: 'Sent back to owners with a note. Awaiting resubmission.', crumb: 'REJECTED' },
-  all: { title: 'ALL BILLBOARDS', sub: 'Every listing on the platform, across all owners and states.', crumb: 'ALL BILLBOARDS' },
-  console: { title: 'ADMIN CONSOLE', sub: 'Platform-wide management — users, companies, the AI traffic engine, and the audit log.', crumb: 'CONSOLE' }
+  overview: { title: 'Overview', sub: 'Your inventory, utilization, and revenue at a glance.', crumb: 'OVERVIEW' },
+  mine: { title: 'My Billboards', sub: 'Manage your listings, submit for review, track approvals.', crumb: 'MY BILLBOARDS' },
+  customers: { title: 'Customers', sub: 'Track each client\'s active billboards, spend, and remaining budget.', crumb: 'CUSTOMERS' },
+  pending: { title: 'Review Queue', sub: 'Billboards awaiting your approval. Review carefully — approved listings go live on the public map.', crumb: 'REVIEW QUEUE' },
+  approved: { title: 'Approved Listings', sub: 'All live billboards across every owner.', crumb: 'APPROVED' },
+  rejected: { title: 'Rejected Listings', sub: 'Sent back to owners with a note. Awaiting resubmission.', crumb: 'REJECTED' },
+  all: { title: 'All Billboards', sub: 'Every listing on the platform, across all owners and states.', crumb: 'ALL BILLBOARDS' },
+  console: { title: 'Admin Console', sub: 'Platform-wide management — users, companies, the AI traffic engine, and the audit log.', crumb: 'CONSOLE' }
 };
 
 function switchView(v) {
@@ -1718,16 +1811,7 @@ document.querySelectorAll('#gf-type .gf-chip').forEach(c => {
 
 /* ---------------- overview (inventory / revenue / audience / pipeline / geography) ---------------- */
 
-let ovSubTab = 'summary';
-let ovProviderStats = null; // cached admin/users fetch, loaded lazily on first Geography visit
 
-const OV_TABS = [
-  { id: 'summary', label: 'Summary' },
-  { id: 'revenue', label: 'Revenue' },
-  { id: 'audience', label: 'Audience' },
-  { id: 'pipeline', label: 'Pipeline' },
-  { id: 'geography', label: 'Geography' }
-];
 
 function fmtMoney(n) {
   if (n >= 1000000) return 'LKR ' + (n / 1000000).toFixed(1) + 'M';
@@ -1743,11 +1827,11 @@ function fmtCompact(n) {
 // Every category always emitted (even at 0) so a donut's segment count/order
 // never shifts between renders — renderDonut's live-refresh path (charts.js)
 // updates existing arcs in place by index.
-const STATUS_COLORS = { draft: 'muted', pending: 'amber', approved: 'green', rejected: 'red' };
+const STATUS_COLORS = { draft: 'muted', pending: 'warn', approved: 'good', rejected: 'crit' };
 // Used by the Console tab's platform-wide Overview sub-tab (superuser only).
 const ROLE_COLORS = { user: 'green', provider: 'accent', agent: 'blue', admin: 'amber', superuser: 'red' };
-const AVAIL_COLORS = { available: 'green', pending: 'amber', booked: 'red' };
-const DENSITY_COLORS = { free: 'green', moderate: 'amber', heavy: 'red' };
+const AVAIL_COLORS = { booked: 's1', pending: 's2', available: 's3' };
+const DENSITY_COLORS = { free: 'good', heavy: 'warn', severe: 'crit' };
 function toSegments(counts, colorMap) {
   return Object.keys(colorMap).map(k => ({
     key: k, label: k.charAt(0).toUpperCase() + k.slice(1), value: counts[k] || 0, colorClass: colorMap[k]
@@ -1823,277 +1907,311 @@ function overviewData() {
   return { isAdmin, list, live, counts, liveTotal, bookedRevenue, potentialRevenue, now, expiring };
 }
 
-function renderOvSummary(d) {
-  const pctFn = n => d.liveTotal ? (n / d.liveTotal) * 100 : 0;
-  const utilizationPct = d.liveTotal ? Math.round((d.counts.booked / d.liveTotal) * 100) : 0;
+/* ================= OVERVIEW — one live page =================
+   Everything that used to sit behind Summary / Revenue / Audience /
+   Pipeline / Geography sub-tabs, on one page. The page skeleton is built
+   once; every refresh only refills cards whose content actually changed
+   (setCard), and the live traffic pieces (gauge, today-vs-typical chart,
+   map markers, sparklines) update in place so they animate between values
+   instead of flashing. Billboard data comes from the shared 20s refresh();
+   traffic comes from stats/live, polled at most once a minute (the engine
+   only samples every 15 min) with the heavier hourly profile every 15. */
+let ovLive = null, ovLiveAt = 0, ovTypicalAt = 0, ovLiveBusy = false;
+let ovMap = null, ovMarkers = {}, ovMapEngine = null;
+const OV_CARD_HTML = new WeakMap();
+
+function setCard(el, html) {
+  if (!el || OV_CARD_HTML.get(el) === html) return false;
+  OV_CARD_HTML.set(el, html);
+  el.innerHTML = html;
+  animateIn(el);
+  wireTooltips(el);
+  el.querySelectorAll('[data-action]').forEach(x => x.addEventListener('click', () => handleAction(x.dataset.action, x.dataset.id)));
+  return true;
+}
+function colomboHour(t) { return new Date(t + 19800000).getUTCHours(); }
+function colomboDay(t) { return new Date(t + 19800000).toISOString().slice(0, 10); }
+function minsAgo(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';
+}
+const SCORE_TONE = { free: 'good', heavy: 'warn', severe: 'crit' };
+const SCORE_TEXT = { free: 'Free-flowing', heavy: 'Heavy', severe: 'Severe' };
+function statusVar(tone) { return getComputedStyle(document.documentElement).getPropertyValue('--st-' + tone).trim(); }
+
+function renderOverview() {
+  const d = overviewData();
+  const pane = $('overviewPane');
+  if (!$('ovRoot')) {
+    ovMap = null; ovMarkers = {};
+    pane.innerHTML = `
+      <div id="ovRoot" class="ov-grid">
+        <div class="live-bar span-12"><span class="live-dot"></span><b>Live</b><span id="ovLiveText">Connecting to the traffic engine…</span></div>
+        <div class="kpi-grid span-12" id="ovKpis"></div>
+
+        <section class="ov-section span-8">
+          <div class="adm-card-head"><h3>Traffic today <small>avg congestion, all live billboards</small></h3>
+            <div class="chart-legend"><span><i class="lk primary"></i>Today</span><span><i class="lk reference"></i>Typical (14-day avg)</span></div></div>
+          <div class="chart-box" id="ovTrafficChart"></div>
+          <p class="chart-note">Congestion = % slower than free-flow on each billboard's road, from Google Routes. Hover for hourly values.</p>
+        </section>
+        <section class="ov-section span-4">
+          <h3>Network now</h3>
+          <div class="gauge" id="ovGauge"></div>
+          <div id="ovDensity"></div>
+          <div class="subhead">Busiest right now</div>
+          <div class="bar-list" id="ovBusiest"></div>
+        </section>
+
+        <section class="ov-section span-8">
+          <div class="adm-card-head"><h3>Live map <small>colored by current congestion</small></h3>
+            <div class="chart-legend"><span><i class="lk good"></i>Free</span><span><i class="lk warn"></i>Heavy</span><span><i class="lk crit"></i>Severe</span><span><i class="lk none"></i>No reading</span></div></div>
+          <div id="ovMap" class="ov-map tall"></div>
+          <p class="chart-note" id="ovMapHint">Loading map…</p>
+        </section>
+        <section class="ov-section span-4" id="ovUtil"></section>
+
+        <section class="ov-section span-12">
+          <div class="adm-card-head"><h3>Billboards — live <small>click a row for full traffic analytics</small></h3></div>
+          <div class="con-scroll"><table class="con-table live-table">
+            <thead><tr><th>Billboard</th><th>Status</th><th>Congestion now</th><th>Last 24 h</th><th class="num">Rate / mo</th><th>Updated</th></tr></thead>
+            <tbody id="ovLiveRows"></tbody></table></div>
+        </section>
+
+        <section class="ov-section span-4" id="ovRevenue"></section>
+        <section class="ov-section span-4" id="ovPipeline"></section>
+        <section class="ov-section span-4" id="ovRenewals"></section>
+        <section class="ov-section span-6" id="ovCommercial"></section>
+        <section class="ov-section span-6" id="ovRecent"></section>
+      </div>`;
+  }
+  renderOvStatic(d);
+  if (ovLive) renderOvLive(d, ovLive);
+  loadOvLive().then(live => { if (live && $('ovRoot')) renderOvLive(overviewData(), live); });
+  initOvMap(d);
+}
+
+async function loadOvLive() {
+  if (ovLiveBusy) return null;
+  if (ovLive && Date.now() - ovLiveAt < 55000) return null;
+  ovLiveBusy = true;
+  try {
+    const full = !ovLive || Date.now() - ovTypicalAt > 15 * 60000;
+    const r = await api('stats/live' + (full ? '?full=1' : ''));
+    if (full) ovTypicalAt = Date.now(); else r.typical = ovLive.typical;
+    ovLive = r; ovLiveAt = Date.now();
+    return r;
+  } catch (e) { return null; } finally { ovLiveBusy = false; }
+}
+
+/* ---- cards driven by the billboard lists (no traffic) ---- */
+function renderOvStatic(d) {
+  const util = d.liveTotal ? Math.round((d.counts.booked / d.liveTotal) * 100) : 0;
+  const realised = d.potentialRevenue ? Math.round((d.bookedRevenue / d.potentialRevenue) * 100) : 0;
+  const kpi = (label, value, extra) => `<div class="kpi-tile"><div class="kpi-label">${esc(label)}</div><div class="kpi-value">${value}</div>${extra || ''}</div>`;
+  // KPI strip: the congestion tile is filled by renderOvLive.
+  setCard($('ovKpis'),
+    kpi('Live listings', d.liveTotal, `<div class="kpi-sub">${d.list.length} total incl. drafts</div>`) +
+    kpi('Utilization', util + '%', `<div class="kpi-meter"><i style="width:${util}%"></i></div>`) +
+    kpi('Booked / mo', fmtMoney(d.bookedRevenue), `<div class="kpi-sub">${realised}% of potential</div>`) +
+    kpi('Potential / mo', fmtMoney(d.potentialRevenue), `<div class="kpi-sub">if every live board is booked</div>`) +
+    `<div class="kpi-tile" id="ovKpiTraffic"><div class="kpi-label">Congestion now</div><div class="kpi-value" id="ovKpiTrafficVal">—</div><div class="kpi-sub" id="ovKpiTrafficSub">waiting for data</div><div id="ovKpiSpark"></div></div>` +
+    kpi('Expiring ≤ 30 days', d.expiring.length, `<div class="kpi-sub ${d.expiring.length ? 'warn-text' : ''}">${d.expiring.length ? 'renewals to chase' : 'nothing due'}</div>`));
+  animateStatNumbers($('ovKpis'));
+  if (ovLive) renderOvLive(d, ovLive);
+
+  // Utilization + inventory mix
   const typeCounts = {};
   d.live.forEach(b => { typeCounts[b.type] = (typeCounts[b.type] || 0) + 1; });
-  const typeEntries = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
-  const maxType = Math.max(1, ...typeEntries.map(e => e[1]));
+  const types = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+  const maxType = Math.max(1, ...types.map(t => t[1]));
+  setCard($('ovUtil'), `
+    <h3>Utilization</h3>
+    ${d.liveTotal ? stackBar(toSegments(d.counts, AVAIL_COLORS)) : '<p class="sub">No live listings yet.</p>'}
+    <div class="subhead">Revenue realised</div>
+    <div class="progress" data-tip-label="Booked vs potential" data-tip-value="${esc(fmtMoney(d.bookedRevenue) + ' of ' + fmtMoney(d.potentialRevenue))}">
+      <i data-anim-val="${realised}%"></i></div>
+    <div class="progress-caption"><span>${fmtMoney(d.bookedRevenue)} booked</span><span>${realised}%</span></div>
+    <div class="subhead">Inventory by type</div>
+    <div class="bar-list">${types.length ? types.map(([t, n]) => barRow(typeLabel(t), n, maxType, 's1')).join('') : '<p class="sub">—</p>'}</div>`);
 
-  return `
-    <div class="kpi-grid">
-      <div class="kpi-tile"><div class="kpi-label">Total inventory</div><div class="kpi-value">${d.list.length}</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Available</div><div class="kpi-value">${d.counts.available}</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Booked</div><div class="kpi-value">${d.counts.booked}</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Utilization</div><div class="kpi-value">${utilizationPct}%</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Booked revenue <small>/mo</small></div><div class="kpi-value">${fmtMoney(d.bookedRevenue)}</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Potential revenue <small>/mo</small></div><div class="kpi-value">${fmtMoney(d.potentialRevenue)}</div></div>
-      <div class="kpi-tile ${d.expiring.length ? 'warn' : ''}"><div class="kpi-label">Expiring in 30 days</div><div class="kpi-value">${d.expiring.length}</div></div>
-      ${!d.isAdmin && companyStats ? `<div class="kpi-tile"><div class="kpi-label">Total favorites <small>public map</small></div><div class="kpi-value">${companyStats.totalFavorites}</div></div>` : ''}
-    </div>
-    <div class="ov-section">
-      <h3>Utilization</h3>
-      ${d.liveTotal ? `
-        <div class="util-bar">
-          <span class="seg available" data-anim-prop="flexBasis" data-anim-val="${pctFn(d.counts.available)}%" data-tip-label="Available" data-tip-value="${d.counts.available} · ${Math.round(pctFn(d.counts.available))}%"></span>
-          <span class="seg pending" data-anim-prop="flexBasis" data-anim-val="${pctFn(d.counts.pending)}%" data-tip-label="Pending" data-tip-value="${d.counts.pending} · ${Math.round(pctFn(d.counts.pending))}%"></span>
-          <span class="seg booked" data-anim-prop="flexBasis" data-anim-val="${pctFn(d.counts.booked)}%" data-tip-label="Booked" data-tip-value="${d.counts.booked} · ${Math.round(pctFn(d.counts.booked))}%"></span>
-        </div>
-        <div class="util-legend">
-          <span><i class="dot available"></i>Available <b>${d.counts.available}</b></span>
-          <span><i class="dot pending"></i>Pending <b>${d.counts.pending}</b></span>
-          <span><i class="dot booked"></i>Booked <b>${d.counts.booked}</b></span>
-        </div>` : '<div class="src-empty">No live listings yet.</div>'}
-    </div>
-    <div class="ov-section">
-      <h3>Inventory by Type</h3>
-      ${typeEntries.length
-        ? `<div class="bar-list">${typeEntries.map(([type, count]) => barRow(typeLabel(type), count, maxType, 'accent')).join('')}</div>`
-        : '<div class="src-empty">No live listings yet.</div>'}
-    </div>
-  `;
-}
-
-function renderOvRevenue(d) {
-  const booked = d.live.filter(b => b.availability === 'booked');
-
-  const catRevenue = {};
-  booked.forEach(b => { catRevenue[b.category] = (catRevenue[b.category] || 0) + (b.price || 0); });
-  const catEntries = Object.entries(catRevenue).sort((a, b) => b[1] - a[1]);
-  const maxCat = Math.max(1, ...catEntries.map(e => e[1]));
-
-  const topEarners = [...booked].sort((a, b) => b.price - a.price).slice(0, 5);
-
-  const prices = d.live.map(b => b.price).filter(p => p != null);
-  const priceStats = prices.length ? statStrip([
-    { label: 'Min', value: fmtMoney(Math.min(...prices)) },
-    { label: 'Avg', value: fmtMoney(prices.reduce((s, p) => s + p, 0) / prices.length) },
-    { label: 'Max', value: fmtMoney(Math.max(...prices)) }
-  ]) : '<div class="src-empty">No live listings yet.</div>';
-
-  const durations = booked.filter(b => b.bookingStart && b.bookingEnd)
-    .map(b => Math.round((b.bookingEnd - b.bookingStart) / 86400000));
-  const durationStats = durations.length ? statStrip([
-    { label: 'Shortest', value: Math.min(...durations) + 'd' },
-    { label: 'Average', value: Math.round(durations.reduce((s, x) => s + x, 0) / durations.length) + 'd' },
-    { label: 'Longest', value: Math.max(...durations) + 'd' }
-  ]) : '<div class="src-empty">No completed booking windows yet.</div>';
-
-  let providerSection = '';
-  if (d.isAdmin) {
-    const byProvider = {};
-    booked.forEach(b => {
-      const key = b.ownerId;
-      if (!byProvider[key]) byProvider[key] = { label: b.ownerCompany || b.ownerName || 'Unknown', revenue: 0 };
-      byProvider[key].revenue += (b.price || 0);
-    });
-    const providerEntries = Object.values(byProvider).sort((a, b) => b.revenue - a.revenue).slice(0, 8);
-    const maxRevenue = Math.max(1, ...providerEntries.map(e => e.revenue));
-    providerSection = `
-      <div class="ov-section">
-        <h3>Top Providers by Booked Revenue</h3>
-        ${providerEntries.length
-          ? `<div class="bar-list">${providerEntries.map(p => barRow(p.label, p.revenue, maxRevenue, 'blue', fmtMoney)).join('')}</div>`
-          : '<div class="src-empty">No booked revenue yet across any provider.</div>'}
-      </div>`;
-  }
-
-  return `
-    <div class="ov-section">
-      <h3>Revenue by Category</h3>
-      ${catEntries.length
-        ? `<div class="bar-list">${catEntries.map(([cat, rev]) => barRow(cat.charAt(0).toUpperCase() + cat.slice(1), rev, maxCat, 'accent', fmtMoney)).join('')}</div>`
-        : '<div class="src-empty">No booked revenue yet.</div>'}
-    </div>
-    <div class="ov-section">
-      <h3>Top 5 Earning Listings</h3>
-      ${topEarners.length
-        ? `<div class="list-rows">${topEarners.map(b => listRow(b.title, b.area, fmtMoney(b.price), b.id)).join('')}</div>`
-        : '<div class="src-empty">Nothing booked yet.</div>'}
-    </div>
-    <div class="ov-section"><h3>Price Range <small>/mo, live listings</small></h3>${priceStats}</div>
-    <div class="ov-section"><h3>Booking Duration</h3>${durationStats}</div>
-    ${providerSection}
-  `;
-}
-
-function renderOvAudience(d) {
-  const booked = d.live.filter(b => b.availability === 'booked');
-  const reach = booked.reduce((s, b) => s + (b.traffic || 0) * 30 * 1.4, 0);
-  const cpmList = booked.filter(b => b.traffic > 0).map(b => (b.price / (b.traffic * 30 * 1.4)) * 1000);
-  const avgCpm = cpmList.length ? cpmList.reduce((s, c) => s + c, 0) / cpmList.length : null;
-
-  const surveyed = d.live.filter(b => b.dataSources && b.dataSources.manual && b.dataSources.manual.audience);
-  let demoBlock;
-  if (surveyed.length) {
-    const avgMale = Math.round(surveyed.reduce((s, b) => s + (b.dataSources.manual.audience.male ?? 50), 0) / surveyed.length);
-    const ageCounts = {}, incomeCounts = {};
-    surveyed.forEach(b => {
-      const a = b.dataSources.manual.audience;
-      if (a.age) ageCounts[a.age] = (ageCounts[a.age] || 0) + 1;
-      if (a.income) incomeCounts[a.income] = (incomeCounts[a.income] || 0) + 1;
-    });
-    const topAge = Object.entries(ageCounts).sort((a, b) => b[1] - a[1])[0];
-    const topIncome = Object.entries(incomeCounts).sort((a, b) => b[1] - a[1])[0];
-    demoBlock = statStrip([
-      { label: 'Gender split', value: avgMale + '% M / ' + (100 - avgMale) + '% F' },
-      { label: 'Most common age', value: topAge ? topAge[0] : '—' },
-      { label: 'Most common income', value: topIncome ? topIncome[0] : '—' }
-    ]);
-  } else {
-    demoBlock = '<div class="src-empty">No owner-surveyed audience data yet.</div>';
-  }
-
-  const illumCount = d.live.filter(b => b.illuminated).length;
-  const darkCount = d.liveTotal - illumCount;
-  const illumPct = n => d.liveTotal ? (n / d.liveTotal) * 100 : 0;
-
-  const trafficRanked = [...d.live].sort((a, b) => (b.traffic || 0) - (a.traffic || 0)).slice(0, 5);
-
-  return `
-    <div class="kpi-grid">
-      <div class="kpi-tile"><div class="kpi-label">Monthly reach <small>booked inventory</small></div><div class="kpi-value">${fmtCompact(reach)}</div></div>
-      <div class="kpi-tile"><div class="kpi-label">Average CPM</div><div class="kpi-value">${avgCpm != null ? fmtMoney(avgCpm) : '—'}</div></div>
-    </div>
-    <div class="ov-section">
-      <h3>Audience Mix <small>owner-surveyed listings only</small></h3>
-      ${demoBlock}
-    </div>
-    <div class="ov-section">
-      <h3>Illuminated vs. Non-illuminated</h3>
-      ${d.liveTotal ? `
-        <div class="util-bar">
-          <span class="seg accent" data-anim-prop="flexBasis" data-anim-val="${illumPct(illumCount)}%" data-tip-label="Illuminated" data-tip-value="${illumCount} · ${Math.round(illumPct(illumCount))}%"></span>
-          <span class="seg muted" data-anim-prop="flexBasis" data-anim-val="${illumPct(darkCount)}%" data-tip-label="Non-illuminated" data-tip-value="${darkCount} · ${Math.round(illumPct(darkCount))}%"></span>
-        </div>
-        <div class="util-legend">
-          <span><i class="dot accent"></i>Illuminated <b>${illumCount}</b></span>
-          <span><i class="dot muted"></i>Non-illuminated <b>${darkCount}</b></span>
-        </div>` : '<div class="src-empty">No live listings yet.</div>'}
-    </div>
-    <div class="ov-section">
-      <h3>Highest-Traffic Listings</h3>
-      ${trafficRanked.length
-        ? `<div class="list-rows">${trafficRanked.map(b => listRow(b.title, b.area, (b.traffic || 0).toLocaleString() + '/day', b.id)).join('')}</div>`
-        : '<div class="src-empty">No live listings yet.</div>'}
-    </div>
-  `;
-}
-
-function renderOvPipeline(d) {
-  const stateCounts = { draft: 0, pending: 0, approved: 0, rejected: 0 };
-  d.list.forEach(b => { if (stateCounts[b.approvalState] != null) stateCounts[b.approvalState]++; });
-  const stateEntries = Object.entries(stateCounts);
-  const maxState = Math.max(1, ...stateEntries.map(e => e[1]));
-
-  const withGoogle = d.live.filter(b => b.dataSources && b.dataSources.google).length;
-  const withManual = d.live.filter(b => b.dataSources && b.dataSources.manual).length;
-  const withPhoto = d.live.filter(b => b.hasImage).length;
-  const pctOf = n => d.liveTotal ? Math.round((n / d.liveTotal) * 100) : 0;
-  const completeness = d.liveTotal ? statStrip([
-    { label: 'Google-verified', value: pctOf(withGoogle) + '%' },
-    { label: 'Owner survey', value: pctOf(withManual) + '%' },
-    { label: 'Has photo', value: pctOf(withPhoto) + '%' }
-  ]) : '<div class="src-empty">No live listings yet.</div>';
-
-  const recent = [...d.list].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
-
-  const buckets = { overdue: 0, week: 0, twoWeeks: 0, month: 0 };
-  d.expiring.forEach(x => {
-    if (x.daysLeft < 0) buckets.overdue++;
-    else if (x.daysLeft <= 7) buckets.week++;
-    else if (x.daysLeft <= 14) buckets.twoWeeks++;
-    else buckets.month++;
-  });
-
-  return `
-    <div class="ov-section">
-      <h3>Approval Funnel</h3>
-      <div class="bar-list">${stateEntries.map(([state, count]) => barRow(state.charAt(0).toUpperCase() + state.slice(1), count, maxState, 'accent')).join('')}</div>
-    </div>
-    <div class="ov-section"><h3>Listing Data Completeness <small>live listings</small></h3>${completeness}</div>
-    <div class="ov-section">
-      <h3>Recently Changed</h3>
-      ${recent.length
-        ? `<div class="list-rows">${recent.map(b => listRow(b.title, stateLabel(b), daysAgo(b.updatedAt), b.id)).join('')}</div>`
-        : '<div class="src-empty">No listings yet.</div>'}
-    </div>
-    <div class="ov-section">
-      <h3>Renewals</h3>
-      ${statStrip([
-        { label: 'Overdue', value: buckets.overdue },
-        { label: 'This week', value: buckets.week },
-        { label: 'Next 2 weeks', value: buckets.twoWeeks },
-        { label: 'Next 30 days', value: buckets.month }
-      ])}
-      ${d.expiring.length
-        ? `<div class="list-rows" style="margin-top:12px">${d.expiring.map(x => expiryRow(x.b, x.daysLeft)).join('')}</div>`
-        : '<div class="src-empty" style="margin-top:12px">Nothing expiring in the next 30 days.</div>'}
-    </div>
-  `;
-}
-
-function renderOvGeographyShell(d) {
-  const areaRevenue = {}, areaCount = {};
+  // Revenue by area + top earners
+  const areaRev = {}, areaCount = {};
   d.live.forEach(b => {
     areaCount[b.area] = (areaCount[b.area] || 0) + 1;
-    if (b.availability === 'booked') areaRevenue[b.area] = (areaRevenue[b.area] || 0) + (b.price || 0);
+    if (b.availability === 'booked') areaRev[b.area] = (areaRev[b.area] || 0) + (b.price || 0);
   });
-  const areaEntries = Object.entries(areaRevenue).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const maxAreaRevenue = Math.max(1, ...areaEntries.map(e => e[1]));
+  const areas = Object.entries(areaRev).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxArea = Math.max(1, ...areas.map(a => a[1]));
+  const top = d.live.filter(b => b.availability === 'booked').sort((a, b) => b.price - a.price).slice(0, 3);
+  setCard($('ovRevenue'), `
+    <h3>Revenue by area <small>booked, per month</small></h3>
+    ${areas.length ? `<div class="bar-list">${areas.map(([a, r]) => barRow(a, r, maxArea, 's1', fmtMoney)).join('')}</div>` : '<p class="sub">No booked revenue yet.</p>'}
+    ${top.length ? `<div class="subhead">Top earners</div><div class="list-rows">${top.map(b => listRow(b.title, b.area, fmtMoney(b.price), b.id)).join('')}</div>` : ''}`);
 
-  let adminBlock = '';
-  if (d.isAdmin) {
-    const pending = allData.pending || [];
-    const aged = pending
-      .map(b => ({ b, days: Math.floor((d.now - b.updatedAt) / 86400000) }))
-      .sort((a, c) => c.days - a.days);
-    adminBlock = `
-      <div class="ov-section">
-        <h3>Review Queue Age</h3>
-        ${aged.length
-          ? `<div class="list-rows">${aged.map(x => listRow(x.b.title, x.b.ownerCompany || x.b.ownerName || '', x.days + 'd waiting', x.b.id, x.days > 7 ? 'critical' : 'neutral')).join('')}</div>`
-          : '<div class="src-empty">Review queue is empty.</div>'}
-      </div>
-      <div class="ov-section" id="ovProviderSection">
-        <h3>Provider Directory</h3>
-        <div class="src-empty">Loading…</div>
-      </div>`;
+  // Pipeline + data completeness (+ review queue age for admins)
+  const states = { draft: 0, pending: 0, approved: 0, rejected: 0 };
+  d.list.forEach(b => { if (states[b.approvalState] != null) states[b.approvalState]++; });
+  const pctOf = n => d.liveTotal ? Math.round((n / d.liveTotal) * 100) + '%' : '—';
+  const queue = d.isAdmin ? (allData.pending || []).map(b => ({ b, days: Math.floor((d.now - b.updatedAt) / 86400000) })).sort((a, c) => c.days - a.days).slice(0, 3) : [];
+  setCard($('ovPipeline'), `
+    <h3>Listing pipeline</h3>
+    ${stackBar(toSegments(states, STATUS_COLORS))}
+    <div class="subhead">Data completeness <small>live listings</small></div>
+    ${statStrip([
+      { label: 'Google data', value: pctOf(d.live.filter(b => b.dataSources && b.dataSources.google).length) },
+      { label: 'Owner survey', value: pctOf(d.live.filter(b => b.dataSources && b.dataSources.manual).length) },
+      { label: 'Photo', value: pctOf(d.live.filter(b => b.hasImage).length) }
+    ])}
+    ${d.isAdmin ? `<div class="subhead">Waiting longest for review</div>${queue.length
+      ? `<div class="list-rows">${queue.map(x => listRow(x.b.title, x.b.ownerCompany || x.b.ownerName || '', x.days + 'd', x.b.id, x.days > 7 ? 'critical' : 'neutral')).join('')}</div>`
+      : '<p class="sub">Review queue is empty.</p>'}` : ''}`);
+
+  // Renewals
+  const buckets = { overdue: 0, week: 0, month: 0 };
+  d.expiring.forEach(x => { if (x.daysLeft < 0) buckets.overdue++; else if (x.daysLeft <= 7) buckets.week++; else buckets.month++; });
+  setCard($('ovRenewals'), `
+    <h3>Renewals</h3>
+    ${statStrip([{ label: 'Overdue', value: buckets.overdue }, { label: '≤ 7 days', value: buckets.week }, { label: '8–30 days', value: buckets.month }])}
+    ${d.expiring.length
+      ? `<div class="list-rows" style="margin-top:10px">${d.expiring.slice(0, 5).map(x => expiryRow(x.b, x.daysLeft)).join('')}</div>`
+      : '<p class="sub" style="margin-top:12px">Nothing expiring in the next 30 days.</p>'}`);
+
+  // Commercial metrics (reach, CPM, pricing, booking length)
+  const booked = d.live.filter(b => b.availability === 'booked');
+  const reach = booked.reduce((s, b) => s + (b.traffic || 0) * 30 * 1.4, 0);
+  const cpms = booked.filter(b => b.traffic > 0).map(b => (b.price / (b.traffic * 30 * 1.4)) * 1000);
+  const prices = d.live.map(b => b.price).filter(p => p != null);
+  const durations = booked.filter(b => b.bookingStart && b.bookingEnd).map(b => Math.round((b.bookingEnd - b.bookingStart) / 86400000));
+  const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const byType = {};
+  d.live.forEach(b => { if (b.price != null) (byType[b.type] = byType[b.type] || []).push(b.price); });
+  const rateByType = Object.entries(byType).map(([t, a]) => [t, avg(a)]).sort((a, b) => b[1] - a[1]);
+  const maxRate = Math.max(1, ...rateByType.map(r => r[1]));
+  setCard($('ovCommercial'), `
+    <h3>Commercial <small>booked inventory</small></h3>
+    ${statStrip([
+      { label: 'Monthly reach', value: booked.length ? fmtCompact(reach) : '—' },
+      { label: 'Avg CPM', value: cpms.length ? fmtMoney(avg(cpms)) : '—' },
+      { label: 'Avg booking', value: durations.length ? Math.round(avg(durations)) + 'd' : '—' }
+    ])}
+    <div class="subhead">Monthly rate range <small>live listings</small></div>
+    ${prices.length ? rangeStrip(Math.min(...prices), avg(prices), Math.max(...prices)) : '<p class="sub">No live listings yet.</p>'}
+    ${rateByType.length ? `<div class="subhead">Average rate by type</div><div class="bar-list">${rateByType.map(([t, r]) => barRow(typeLabel(t), r, maxRate, 's1', fmtMoney)).join('')}</div>` : ''}`);
+
+  // Recently changed
+  const recent = [...d.list].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  setCard($('ovRecent'), `
+    <h3>Recently changed</h3>
+    ${recent.length ? `<div class="list-rows">${recent.map(b => listRow(b.title, stateLabel(b) + ' · ' + b.area, daysAgo(b.updatedAt), b.id)).join('')}</div>` : '<p class="sub">No listings yet.</p>'}`);
+}
+
+// Min · avg · max on one track — the avg tick placed proportionally.
+function rangeStrip(min, avg, max) {
+  const pos = max > min ? ((avg - min) / (max - min)) * 100 : 50;
+  return `<div class="range" data-tip-label="Average rate" data-tip-value="${esc(fmtMoney(avg))}"><i style="left:${pos}%"></i></div>
+    <div class="range-caption"><span>${fmtMoney(min)}<small>min</small></span><span>${fmtMoney(avg)}<small>avg</small></span><span>${fmtMoney(max)}<small>max</small></span></div>`;
+}
+
+/* ---- cards driven by stats/live ---- */
+function renderOvLive(d, live) {
+  if (!$('ovRoot')) return;
+  const byId = {};
+  (live.latest || []).forEach(r => { byId[r.id] = r; });
+  const fresh = (live.latest || []).filter(r => live.now - r.t < 3 * 3600000);
+  const lastT = Math.max(0, ...(live.latest || []).map(r => r.t));
+  const avgNow = fresh.length ? fresh.reduce((s, r) => s + r.score, 0) / fresh.length : null;
+  const hourNow = colomboHour(live.now);
+  const typicalNow = live.typical ? live.typical[hourNow] : null;
+
+  $('ovLiveText').textContent = lastT
+    ? 'Traffic sampled ' + minsAgo(lastT) + ' · ' + fresh.length + ' of ' + d.liveTotal + ' billboards reporting · refreshes automatically'
+    : 'No traffic samples yet — the engine samples every 15 minutes.';
+  $('ovRoot').querySelector('.live-bar').classList.toggle('stale', !fresh.length);
+
+  // Network-wide hourly series (today + last 24h for the sparkline)
+  const today = colomboDay(live.now);
+  const hourSum = Array(24).fill(0), hourN = Array(24).fill(0);
+  const h24 = {};
+  (live.recent || []).forEach(r => {
+    if (colomboDay(r.t) === today) { const h = colomboHour(r.t); hourSum[h] += r.score; hourN[h]++; }
+    const k = Math.floor((live.now - r.t) / 3600000);
+    (h24[k] = h24[k] || []).push(r.score);
+  });
+  const todaySeries = hourSum.map((s, h) => (hourN[h] && h <= hourNow ? Math.round((s / hourN[h]) * 10) / 10 : null));
+  const spark = Array.from({ length: 24 }, (_, i) => { const a = h24[23 - i]; return a ? a.reduce((s, x) => s + x, 0) / a.length : null; });
+
+  // KPI tile
+  const label = avgNow == null ? null : labelForScore(avgNow);
+  const kv = $('ovKpiTrafficVal');
+  if (kv) {
+    kv.textContent = avgNow == null ? '—' : String(Math.round(avgNow));
+    kv.className = 'kpi-value' + (label ? ' tone-' + SCORE_TONE[label] : '');
+    const delta = avgNow != null && typicalNow != null ? Math.round(avgNow - typicalNow) : null;
+    $('ovKpiTrafficSub').innerHTML = avgNow == null ? 'no recent samples'
+      : esc(SCORE_TEXT[label]) + (delta == null ? '' : ' · <span class="' + (delta > 0 ? 'delta-up' : 'delta-down') + '">' + (delta > 0 ? '▲ ' : '▼ ') + Math.abs(delta) + ' vs usual</span>');
+    $('ovKpiSpark').innerHTML = sparkline(spark, { tone: label ? SCORE_TONE[label] : '' });
   }
+  animateStatNumbers($('ovKpis'));
 
-  return `
-    <div class="ov-section">
-      <h3>${d.isAdmin ? 'All Provider Locations' : 'Your Inventory Map'}</h3>
-      <div id="ovMap" class="ov-map"></div>
-      <div class="picker-hint" id="ovMapHint">Loading map…</div>
-    </div>
-    <div class="ov-section">
-      <h3>Revenue by Area</h3>
-      ${areaEntries.length
-        ? `<div class="bar-list">${areaEntries.map(([area, rev]) => barRow(area + ' · ' + areaCount[area] + (areaCount[area] === 1 ? ' listing' : ' listings'), rev, maxAreaRevenue, 'accent', fmtMoney)).join('')}</div>`
-        : '<div class="src-empty">No booked revenue yet.</div>'}
-    </div>
-    ${adminBlock}
-  `;
+  // Today vs typical
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const hh = h => String(h).padStart(2, '0') + ':00';
+  renderLineChart($('ovTrafficChart'), [
+    { key: 'typical', label: 'Typical (14-day avg)', kind: 'reference', points: hours.map(h => ({ x: h, v: live.typical ? live.typical[h] : null })) },
+    { key: 'today', label: 'Today', kind: 'primary', points: hours.map(h => ({ x: h, v: todaySeries[h] })) }
+  ], {
+    format: v => String(Math.round(v)), xFormat: (h, long) => long ? hh(h) + '–' + hh((h + 1) % 24) : hh(h),
+    xTicks: 7, markerIndex: hourNow, markerLabel: 'Now', xTitle: 'Hour', height: 300
+  });
+
+  // Gauge + density split + busiest
+  renderGauge($('ovGauge'), avgNow, { tone: label ? SCORE_TONE[label] : '', label: label ? SCORE_TEXT[label] + ' · avg of ' + fresh.length : 'No recent readings' });
+  const dens = { free: 0, heavy: 0, severe: 0 };
+  fresh.forEach(r => { const l = labelForScore(r.score); dens[l]++; });
+  setCard($('ovDensity'), stackBar([
+    { label: 'Free', value: dens.free, colorClass: 'good' },
+    { label: 'Heavy', value: dens.heavy, colorClass: 'warn' },
+    { label: 'Severe', value: dens.severe, colorClass: 'crit' }
+  ]));
+  const titleOf = {};
+  d.list.forEach(b => { titleOf[b.id] = b; });
+  const busiest = fresh.filter(r => titleOf[r.id]).sort((a, b) => b.score - a.score).slice(0, 5);
+  setCard($('ovBusiest'), busiest.length
+    ? busiest.map(r => barRow(titleOf[r.id].title, r.score, 100, 'tone-' + SCORE_TONE[labelForScore(r.score)])).join('')
+    : '<p class="sub">No recent readings.</p>');
+
+  // Live table
+  const perBoard = {};
+  (live.recent || []).forEach(r => { (perBoard[r.id] = perBoard[r.id] || Array(24).fill(null)); const k = 23 - Math.floor((live.now - r.t) / 3600000); if (k >= 0) perBoard[r.id][k] = r.score; });
+  const rows = d.live.map(b => ({ b, r: byId[b.id] })).sort((x, y) => (y.r ? y.r.score : -1) - (x.r ? x.r.score : -1));
+  setCard($('ovLiveRows'), rows.map(({ b, r }) => {
+    const l = r ? labelForScore(r.score) : null;
+    const stale = r && live.now - r.t > 3 * 3600000;
+    return `<tr class="click-row" data-action="traffic" data-id="${esc(b.id)}">
+      <td><div class="con-u-name">${esc(b.title)}</div><div class="con-u-email">${esc(b.area)} · ${esc(typeLabel(b.type))}</div></td>
+      <td><span class="availability ${esc(b.availability)}">${esc(b.availability)}</span></td>
+      <td>${r ? `<span class="score-chip ${SCORE_TONE[l]}${stale ? ' stale' : ''}"><b>${r.score}</b>${esc(SCORE_TEXT[l])}</span>` : '<span class="sub">no reading</span>'}</td>
+      <td class="spark-cell">${sparkline(perBoard[b.id] || [], { width: 140, height: 28, tone: l ? SCORE_TONE[l] : '' })}</td>
+      <td class="num">${fmtMoney(b.price)}</td>
+      <td class="con-dt">${r ? esc(minsAgo(r.t)) : '—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="sub">No live listings yet.</td></tr>');
+
+  // Map markers recolor in place
+  Object.entries(ovMarkers).forEach(([id, m]) => {
+    const r = byId[id];
+    const tone = r && live.now - r.t < 3 * 3600000 ? SCORE_TONE[labelForScore(r.score)] : null;
+    m.setTone(tone, r);
+  });
 }
 
 async function initOvMap(d) {
   const container = $('ovMap');
   const hint = $('ovMapHint');
-  if (!container) return;
+  if (!container || ovMap) return;
   const pts = d.live.filter(b => typeof b.lat === 'number' && typeof b.lng === 'number');
   if (!pts.length) { hint.textContent = 'No live listings with a location yet.'; return; }
+  ovMap = 'loading';
 
   if (!pickerReady) {
     if (CONFIG.GOOGLE_MAPS_API_KEY && window.google && window.google.maps) pickerEngine = 'google';
@@ -2101,131 +2219,47 @@ async function initOvMap(d) {
     else pickerEngine = 'osm';
     pickerReady = true;
   }
-  // The user may have switched sub-tabs while a map library was loading — bail if this container is gone.
-  if (!document.body.contains(container)) return;
+  if (!document.body.contains(container)) { ovMap = null; return; }
 
   const avgLat = pts.reduce((s, b) => s + b.lat, 0) / pts.length;
   const avgLng = pts.reduce((s, b) => s + b.lng, 0) / pts.length;
+  const fillFor = tone => tone ? statusVar(tone) : '#8c97ab';
+  const tipFor = (b, r) => b.title + (r ? ' — congestion ' + r.score + ' (' + SCORE_TEXT[labelForScore(r.score)] + ')' : ' — no reading');
 
   if (pickerEngine === 'google') {
-    const map = new google.maps.Map(container, {
-      center: { lat: avgLat, lng: avgLng }, zoom: 11,
-      disableDefaultUI: true, zoomControl: true, gestureHandling: 'greedy',
-      styles: theme === 'dark' ? GSTYLE_DARK : GSTYLE_LIGHT
+    ovMap = new google.maps.Map(container, {
+      center: { lat: avgLat, lng: avgLng }, zoom: 11, disableDefaultUI: true, zoomControl: true,
+      gestureHandling: 'cooperative', styles: theme === 'dark' ? GSTYLE_DARK : GSTYLE_LIGHT
     });
     const bounds = new google.maps.LatLngBounds();
     pts.forEach(b => {
-      const marker = new google.maps.Marker({
-        position: { lat: b.lat, lng: b.lng }, map,
-        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#7B7FFF', fillOpacity: 1, strokeColor: '#0A0B12', strokeWeight: 2 },
-        title: b.title
-      });
-      marker.addListener('click', () => handleAction('edit', b.id));
+      const icon = tone => ({ path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: fillFor(tone), fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 });
+      const marker = new google.maps.Marker({ position: { lat: b.lat, lng: b.lng }, map: ovMap, icon: icon(null), title: tipFor(b) });
+      marker.addListener('click', () => handleAction('traffic', b.id));
+      ovMarkers[b.id] = { setTone: (tone, r) => { marker.setIcon(icon(tone)); marker.setTitle(tipFor(b, r)); } };
       bounds.extend({ lat: b.lat, lng: b.lng });
     });
-    if (pts.length > 1) map.fitBounds(bounds);
-    hint.textContent = pts.length + (pts.length === 1 ? ' listing' : ' listings') + ' on the map — click a marker to edit.';
-  } else if (pickerEngine === 'osm') {
+    if (pts.length > 1) ovMap.fitBounds(bounds, 40);
+  } else {
     await loadLeaflet();
-    if (!document.body.contains(container)) return;
-    const map = L.map(container, { zoomControl: true }).setView([avgLat, avgLng], 11);
+    if (!document.body.contains(container)) { ovMap = null; return; }
+    ovMap = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView([avgLat, avgLng], 11);
     L.tileLayer(theme === 'dark'
       ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
       : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-      { attribution: '&copy; OpenStreetMap &copy; CartoDB', maxZoom: 19 }
-    ).addTo(map);
+      { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19 }).addTo(ovMap);
+    const group = [];
     pts.forEach(b => {
-      const marker = L.marker([b.lat, b.lng]).addTo(map);
-      marker.on('click', () => handleAction('edit', b.id));
+      const m = L.circleMarker([b.lat, b.lng], { radius: 9, color: '#ffffff', weight: 2, fillColor: fillFor(null), fillOpacity: 1 }).addTo(ovMap);
+      m.bindTooltip(tipFor(b));
+      m.on('click', () => handleAction('traffic', b.id));
+      ovMarkers[b.id] = { setTone: (tone, r) => { m.setStyle({ fillColor: fillFor(tone) }); m.setTooltipContent(tipFor(b, r)); } };
+      group.push([b.lat, b.lng]);
     });
-    hint.textContent = pts.length + (pts.length === 1 ? ' listing' : ' listings') + ' on the map — click a marker to edit.';
-  } else {
-    hint.textContent = 'Map unavailable — no Google Maps key configured.';
+    if (group.length > 1) ovMap.fitBounds(group, { padding: [30, 30] });
   }
-}
-
-async function loadProviderStats() {
-  const section = $('ovProviderSection');
-  if (!section) return;
-  if (!ovProviderStats) {
-    try {
-      const r = await api('admin/users');
-      ovProviderStats = (r.users || []).filter(u => u.role === 'provider');
-    } catch (e) {
-      section.innerHTML = '<h3>Provider Directory</h3><div class="src-empty">Could not load provider stats.</div>';
-      return;
-    }
-  }
-  if (!document.body.contains(section)) return; // pane was re-rendered while this fetch was in flight
-  const verified = ovProviderStats.filter(u => u.verified).length;
-  const unverified = ovProviderStats.length - verified;
-  const newest = [...ovProviderStats].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
-  section.innerHTML = `
-    <h3>Provider Directory</h3>
-    <div class="donut-row" id="donut-verified"></div>
-    ${statStrip([
-      { label: 'Total providers', value: ovProviderStats.length },
-      { label: 'Verified', value: verified },
-      { label: 'Unverified', value: unverified }
-    ])}
-    ${newest.length ? `<div class="list-rows" style="margin-top:12px">${newest.map(u => listRow(u.companyName || u.name, u.email, daysAgo(u.createdAt), null)).join('')}</div>` : ''}
-  `;
-  renderDonut($('donut-verified'), [
-    { key: 'verified', label: 'Verified', value: verified, colorClass: 'green' },
-    { key: 'unverified', label: 'Unverified', value: unverified, colorClass: 'muted' }
-  ], { centerLabel: 'Providers' });
-}
-
-function renderOverview() {
-  const d = overviewData();
-  const pane = $('overviewPane');
-  const body = ovSubTab === 'summary' ? renderOvSummary(d)
-    : ovSubTab === 'revenue' ? renderOvRevenue(d)
-    : ovSubTab === 'audience' ? renderOvAudience(d)
-    : ovSubTab === 'pipeline' ? renderOvPipeline(d)
-    : renderOvGeographyShell(d);
-
-  pane.innerHTML = `
-    <div class="ov-subtabs">
-      ${OV_TABS.map(t => `<button class="ov-subtab${ovSubTab === t.id ? ' active' : ''}" data-ovtab="${t.id}">${esc(t.label)}</button>`).join('')}
-    </div>
-    <div id="ovContent">${body}</div>
-  `;
-
-  pane.querySelectorAll('[data-ovtab]').forEach(btn => {
-    btn.addEventListener('click', () => { ovSubTab = btn.dataset.ovtab; renderOverview(); });
-  });
-  pane.querySelectorAll('[data-action]').forEach(el => {
-    el.addEventListener('click', () => handleAction(el.dataset.action, el.dataset.id));
-  });
-
-  animateIn(pane);
-  wireTooltips(pane);
-
-  if (ovSubTab === 'summary' && $('donut-util')) {
-    renderDonut($('donut-util'), [
-      { key: 'available', label: 'Available', value: d.counts.available, colorClass: 'green' },
-      { key: 'pending', label: 'Pending', value: d.counts.pending, colorClass: 'amber' },
-      { key: 'booked', label: 'Booked', value: d.counts.booked, colorClass: 'red' }
-    ], { centerLabel: 'Live' });
-  }
-  if (ovSubTab === 'audience' && $('donut-illum')) {
-    const illumCount = d.live.filter(b => b.illuminated).length;
-    renderDonut($('donut-illum'), [
-      { key: 'illuminated', label: 'Illuminated', value: illumCount, colorClass: 'accent' },
-      { key: 'dark', label: 'Non-illuminated', value: d.liveTotal - illumCount, colorClass: 'muted' }
-    ], { centerLabel: 'Live' });
-  }
-  if (ovSubTab === 'pipeline' && $('donut-funnel')) {
-    const stateCounts = { draft: 0, pending: 0, approved: 0, rejected: 0 };
-    d.list.forEach(b => { if (stateCounts[b.approvalState] != null) stateCounts[b.approvalState]++; });
-    renderDonut($('donut-funnel'), toSegments(stateCounts, STATUS_COLORS), { centerLabel: 'Listings' });
-  }
-  if (ovSubTab === 'geography') {
-    initOvMap(d);
-    if (d.isAdmin) loadProviderStats();
-  }
-  animateStatNumbers(pane);
+  hint.textContent = pts.length + (pts.length === 1 ? ' billboard' : ' billboards') + ' · click a marker for its traffic analytics.';
+  if (ovLive) renderOvLive(overviewData(), ovLive);
 }
 
 function cardHTML(b, i) {

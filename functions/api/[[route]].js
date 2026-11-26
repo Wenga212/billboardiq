@@ -832,10 +832,11 @@ export async function onRequest(context) {
         `SELECT density_label AS s, COUNT(*) AS n
          FROM traffic_snapshots ts
          WHERE ts.source = 'google_routes'
+           AND ts.billboard_id IN (SELECT id FROM billboards) AND ts.captured_at > ?
            AND ts.captured_at = (SELECT MAX(captured_at) FROM traffic_snapshots WHERE billboard_id = ts.billboard_id AND source = 'google_routes')
            AND density_label IS NOT NULL
          GROUP BY density_label`
-      ).all();
+      ).bind(Date.now() - 86400000).all();
       const regionRows = await env.DB.prepare(
         `SELECT area, COALESCE(SUM(price),0) AS spend, COUNT(DISTINCT customer_id) AS customers
          FROM billboards WHERE availability='booked' AND approval_state='approved'
@@ -855,7 +856,8 @@ export async function onRequest(context) {
       const dayExpr = col => `date((${col}/1000)+${COLOMBO_OFFSET_S},'unixepoch')`;
       const trafficDays = !wantTrend ? { results: [] } : await env.DB.prepare(
         `SELECT ${dayExpr('captured_at')} AS d, AVG(congestion_score) AS v
-         FROM traffic_snapshots WHERE source='google_routes' AND congestion_score IS NOT NULL AND captured_at > ?
+         FROM traffic_snapshots WHERE source='google_routes' AND congestion_score IS NOT NULL
+           AND billboard_id IN (SELECT id FROM billboards) AND captured_at > ?
          GROUP BY d`
       ).bind(since).all();
       const auditDays = !wantTrend ? { results: [] } : await env.DB.prepare(
@@ -1261,6 +1263,63 @@ export async function onRequest(context) {
     if (path === 'company/dashboard' && method === 'GET') {
       if (!me.company_id) return bad('Your account isn\'t linked to a company yet.', 403);
       return json(await computeCompanyStats(env, me.company_id));
+    }
+
+    // Live traffic feed for the Overview page: each in-scope billboard's
+    // latest Google Routes reading plus its last 24h of samples (cheap — the
+    // (billboard_id, captured_at) index serves both). ?full=1 adds the
+    // 14-day "typical by hour" profile, the one heavier query, which the
+    // client only asks for every 15 min to stay inside D1's free tier.
+    // Scope: admins see every approved billboard outside test companies;
+    // everyone else sees their own company's (or their own, if no company).
+    if (path === 'stats/live' && method === 'GET') {
+      const isAdmin = ROLE_RANK[me.role] >= ROLE_RANK.admin;
+      const scopeSql = isAdmin
+        ? `SELECT b.id FROM billboards b LEFT JOIN companies c ON c.id=b.company_id
+           WHERE b.approval_state='approved' AND COALESCE(c.is_test_data,0)=0`
+        : me.company_id ? 'SELECT id FROM billboards WHERE company_id=?' : 'SELECT id FROM billboards WHERE owner_id=?';
+      const scopeArgs = isAdmin ? [] : [me.company_id || me.id];
+      const COLOMBO_OFFSET_MS = 19800000;
+      const now = Date.now();
+
+      const recent = await env.DB.prepare(
+        `SELECT billboard_id AS id, captured_at AS t, congestion_score AS score
+         FROM traffic_snapshots
+         WHERE source='google_routes' AND congestion_score IS NOT NULL
+           AND billboard_id IN (${scopeSql}) AND captured_at > ?
+         ORDER BY captured_at`
+      ).bind(...scopeArgs, now - 86400000).all();
+
+      // Latest reading per billboard, taken from the 24h window above rather
+      // than a MAX() over each billboard's whole history — that would read
+      // every historic row on every poll. Older readings count as stale anyway.
+      const latestById = {};
+      (recent.results || []).forEach(r => { latestById[r.id] = r; });
+      const latest = Object.values(latestById);
+
+      let typical = null;
+      if (url.searchParams.get('full') === '1') {
+        const colomboMidnight = Math.floor((now + COLOMBO_OFFSET_MS) / 86400000) * 86400000 - COLOMBO_OFFSET_MS;
+        const rows = await env.DB.prepare(
+          `SELECT CAST(strftime('%H', (captured_at + ${COLOMBO_OFFSET_MS})/1000, 'unixepoch') AS INTEGER) AS h,
+                  AVG(congestion_score) AS v
+           FROM traffic_snapshots
+           WHERE source='google_routes' AND congestion_score IS NOT NULL
+             AND billboard_id IN (${scopeSql}) AND captured_at > ? AND captured_at < ?
+           GROUP BY h`
+        ).bind(...scopeArgs, colomboMidnight - 14 * 86400000, colomboMidnight).all();
+        typical = Array.from({ length: 24 }, (_, h) => {
+          const r = (rows.results || []).find(x => x.h === h);
+          return r ? Math.round(r.v * 10) / 10 : null;
+        });
+      }
+
+      return json({
+        now,
+        latest,
+        recent: recent.results || [],
+        typical
+      });
     }
 
     // Agent view: per-customer active-billboard count, spend, and budget
