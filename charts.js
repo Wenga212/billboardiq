@@ -213,6 +213,157 @@
     });
   }
 
+  // Single-series time line with a snapping crosshair + tooltip. One y-axis,
+  // zero-based, null values break the line into a gap instead of being drawn
+  // as zero (an outage day isn't "no traffic"). Arrow keys step the crosshair
+  // when the chart has focus; opts.table toggles a plain table view of the
+  // same points so no value is reachable only by hovering.
+  // points: [{ x: 'YYYY-MM-DD', v: number|null }]
+  // opts: { label, format(v), table: bool }
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  // Round tick step (1/2/5 × 10^n) giving ~4 gridlines; whole numbers only,
+  // since every series here is a count or a 0–100 score.
+  function niceStep(max) {
+    if (max <= 4) return 1;
+    const raw = max / 4;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+  function fmtDay(iso, long) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString(undefined, long ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+  }
+
+  function renderLineChart(container, points, opts) {
+    opts = opts || {};
+    const fmt = opts.format || (v => String(v));
+    container.innerHTML = '';
+    if (opts.table) {
+      const table = document.createElement('table');
+      table.className = 'chart-table';
+      const head = table.createTHead().insertRow();
+      ['Date', opts.label || 'Value'].forEach(h => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+      const body = table.createTBody();
+      points.slice().reverse().forEach(p => {
+        const r = body.insertRow();
+        r.insertCell().textContent = fmtDay(p.x, true);
+        r.insertCell().textContent = p.v == null ? '—' : fmt(p.v);
+      });
+      const wrap = document.createElement('div');
+      wrap.className = 'chart-table-wrap';
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+      return;
+    }
+
+    const W = Math.max(280, container.clientWidth || 600), H = 240;
+    const M = { top: 14, right: 12, bottom: 26, left: 40 };
+    const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
+    const vals = points.map(p => p.v).filter(v => v != null);
+    const step = niceStep(Math.max(0, ...vals));
+    const yMax = Math.max(step, Math.ceil(Math.max(0, ...vals) / step) * step);
+    const tickCount = Math.round(yMax / step);
+    const n = points.length;
+    const xAt = i => M.left + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
+    const yAt = v => M.top + ih - (v / yMax) * ih;
+
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'line-chart', role: 'img', 'aria-label': (opts.label || 'Trend') + ' over the last ' + n + ' days' });
+    for (let k = 0; k <= tickCount; k++) {
+      const v = step * k, y = yAt(v);
+      svg.appendChild(svgEl('line', { x1: M.left, x2: W - M.right, y1: y, y2: y, class: 'lc-grid' + (k === 0 ? ' base' : '') }));
+      const t = svgEl('text', { x: M.left - 8, y: y + 3, class: 'lc-axis', 'text-anchor': 'end' });
+      t.textContent = fmt(v);
+      svg.appendChild(t);
+    }
+    const ticks = Math.min(6, n);
+    for (let k = 0; k < ticks; k++) {
+      const i = Math.round((k / Math.max(1, ticks - 1)) * (n - 1));
+      const t = svgEl('text', { x: xAt(i), y: H - 6, class: 'lc-axis', 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle' });
+      t.textContent = fmtDay(points[i].x);
+      svg.appendChild(t);
+    }
+
+    // Contiguous non-null runs → one path + area each.
+    let run = [];
+    const runs = [];
+    points.forEach((p, i) => { if (p.v == null) { if (run.length) runs.push(run); run = []; } else run.push(i); });
+    if (run.length) runs.push(run);
+    runs.forEach(r => {
+      const d = r.map((i, j) => (j ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(points[i].v).toFixed(1)).join(' ');
+      if (r.length > 1) {
+        svg.appendChild(svgEl('path', { d: d + ' L' + xAt(r[r.length - 1]).toFixed(1) + ' ' + yAt(0) + ' L' + xAt(r[0]).toFixed(1) + ' ' + yAt(0) + ' Z', class: 'lc-area' }));
+        svg.appendChild(svgEl('path', { d, class: 'lc-line' }));
+      } else {
+        svg.appendChild(svgEl('circle', { cx: xAt(r[0]), cy: yAt(points[r[0]].v), r: 3, class: 'lc-solo' }));
+      }
+    });
+
+    const cross = svgEl('line', { y1: M.top, y2: M.top + ih, class: 'lc-cross' });
+    const dot = svgEl('circle', { r: 4.5, class: 'lc-dot' });
+    cross.style.display = dot.style.display = 'none';
+    svg.appendChild(cross);
+    svg.appendChild(dot);
+    const hit = svgEl('rect', { x: M.left, y: M.top, width: iw, height: ih, fill: 'transparent', class: 'lc-hit' });
+    svg.appendChild(hit);
+    container.appendChild(svg);
+    if (!n) return;
+
+    let cur = -1;
+    function show(i, clientX, clientY) {
+      cur = Math.max(0, Math.min(n - 1, i));
+      const p = points[cur], x = xAt(cur);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x);
+      cross.style.display = '';
+      if (p.v == null) dot.style.display = 'none';
+      else { dot.setAttribute('cx', x); dot.setAttribute('cy', yAt(p.v)); dot.style.display = ''; }
+      const html = '<b class="tt-value">' + esc(p.v == null ? 'No data' : fmt(p.v)) + '</b>' +
+        '<span class="tt-label"><i class="tt-key"></i>' + esc(opts.label || '') + '</span>' +
+        '<span class="tt-date">' + esc(fmtDay(p.x, true)) + '</span>';
+      if (clientX == null) {
+        const r = svg.getBoundingClientRect();
+        clientX = r.left + (x / W) * r.width; clientY = r.top + (yAt(p.v || 0) / H) * r.height;
+      }
+      showTooltip(clientX, clientY, html);
+    }
+    function clear() { cross.style.display = dot.style.display = 'none'; hideTooltip(); }
+    hit.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect();
+      const sx = ((e.clientX - r.left) / r.width) * W;
+      show(Math.round(((sx - M.left) / iw) * (n - 1)), e.clientX, e.clientY);
+    });
+    hit.addEventListener('pointerleave', clear);
+    container.tabIndex = 0;
+    container.onkeydown = e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      show((cur < 0 ? n - 1 : cur) + (e.key === 'ArrowLeft' ? -1 : 1));
+    };
+    container.onblur = clear;
+  }
+
+  // Part-to-whole as one horizontal stacked bar with a counted legend —
+  // replaces donuts for small category counts, where arcs are hard to compare.
+  // segments: [{ label, value, colorClass }] — colorClass: green/amber/red/accent/muted
+  function stackBar(segments) {
+    const total = segments.reduce((s, x) => s + (x.value || 0), 0);
+    const segs = segments.filter(s => s.value).map(s => {
+      const pct = (s.value / total) * 100;
+      return '<div class="seg ' + s.colorClass + '" data-anim-prop="flexBasis" data-anim-val="' + pct + '%"' +
+        ' data-tip-label="' + esc(s.label) + '" data-tip-value="' + esc(s.value + ' · ' + Math.round(pct) + '%') + '"></div>';
+    }).join('');
+    return '<div class="util-bar' + (total ? '' : ' empty') + '">' + segs + '</div>' +
+      '<div class="util-legend">' + segments.map(s =>
+        '<span><i class="dot ' + s.colorClass + '"></i>' + esc(s.label) + ' <b>' + (s.value || 0) + '</b></span>').join('') + '</div>';
+  }
+
+  window.renderLineChart = renderLineChart;
+  window.stackBar = stackBar;
   window.renderDonut = renderDonut;
   window.chartTooltip = { show: showTooltip, hide: hideTooltip };
   window.wireTooltips = wireTooltips;

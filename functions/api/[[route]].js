@@ -842,6 +842,44 @@ export async function onRequest(context) {
          GROUP BY area ORDER BY spend DESC LIMIT 8`
       ).all();
 
+      // Daily series for the console's trend chart — bucketed by Colombo
+      // calendar day (UTC+5:30) so a day boundary matches what admins see
+      // on the clock. Every day in the window is emitted, gaps as 0/null.
+      // Only computed when asked (?trend=1): the console polls this endpoint
+      // every 20s but refetches the trend every 15 min, which keeps D1 row
+      // reads well inside the free tier even with the console left open.
+      const wantTrend = url.searchParams.get('trend') === '1';
+      const TREND_DAYS = 90;
+      const COLOMBO_OFFSET_S = 19800;
+      const since = Date.now() - TREND_DAYS * 86400000;
+      const dayExpr = col => `date((${col}/1000)+${COLOMBO_OFFSET_S},'unixepoch')`;
+      const trafficDays = !wantTrend ? { results: [] } : await env.DB.prepare(
+        `SELECT ${dayExpr('captured_at')} AS d, AVG(congestion_score) AS v
+         FROM traffic_snapshots WHERE source='google_routes' AND congestion_score IS NOT NULL AND captured_at > ?
+         GROUP BY d`
+      ).bind(since).all();
+      const auditDays = !wantTrend ? { results: [] } : await env.DB.prepare(
+        `SELECT ${dayExpr('created_at')} AS d,
+                SUM(CASE WHEN action='login_ok' THEN 1 ELSE 0 END) AS logins, COUNT(*) AS events
+         FROM audit_log WHERE created_at > ? GROUP BY d`
+      ).bind(since).all();
+      const trafficByDay = Object.fromEntries((trafficDays.results || []).map(r => [r.d, r.v]));
+      const auditByDay = Object.fromEntries((auditDays.results || []).map(r => [r.d, r]));
+      const trend = [];
+      for (let i = TREND_DAYS - 1; i >= 0; i--) {
+        const d = new Date(Date.now() + COLOMBO_OFFSET_S * 1000 - i * 86400000).toISOString().slice(0, 10);
+        const t = trafficByDay[d];
+        trend.push({
+          day: d,
+          traffic: t == null ? null : Math.round(t * 10) / 10,
+          logins: auditByDay[d]?.logins || 0,
+          events: auditByDay[d]?.events || 0
+        });
+      }
+      const recentRows = await env.DB.prepare(
+        'SELECT a.action, a.detail, a.created_at, u.email FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 8'
+      ).all();
+
       const toMap = rows => Object.fromEntries(rows.map(r => [r.s ?? r.role, r.n]));
 
       return json({
@@ -856,7 +894,9 @@ export async function onRequest(context) {
         billboardAvailability: toMap(availRows.results || []),
         trafficDensity: toMap(densityRows.results || []),
         revenue: { booked: revRow.booked || 0, potential: revRow.potential || 0 },
-        regionSpend: (regionRows.results || []).map(r => ({ area: r.area, spend: r.spend, customers: r.customers }))
+        regionSpend: (regionRows.results || []).map(r => ({ area: r.area, spend: r.spend, customers: r.customers })),
+        trend: wantTrend ? trend : null,
+        recent: recentRows.results || []
       });
     }
 
